@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>redUni2 - Tablero Académico</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+/* Estilos Globales y variables */
+:root {
+--primary: #0f4db3;
+--primary-light: #2a75d2;
+--bg: #e6f0ff;
+--card-bg: #ffffff;
+--radius: 14px;
+--shadow: rgba(0, 0, 0, 0.12);
+--spacing: 20px;
+
+/* --- Nuevas variables de la Barra Superior --- */
+--primary-color: #003366; /* Azul Oscuro UDEP */
+--secondary-color: #5d78ff; /* Azul Claro/Morado para acentos */
+--accent-color: #ffc107; /* Amarillo para resaltar */
+--success-color: #28a745; /* Verde para acciones positivas */
+--danger-color: #dc3545; /* Rojo para advertencias/eliminar */
+--warning-color: #ffc107; /* Amarillo para advertencias */
+--text-dark: #2c3e50;
+--text-light: #ecf0e1;
+--bg-light: #f4f7f6;
+--bg-dark-gradient: linear-gradient(135deg, #0a1128 0%, #153b66 100%);
+--card-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+--button-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+/* Colores del pie de página */
+--footer-bg: var(--primary-color);
+--footer-text-color: #ffffff;
+--footer-link-color: var(--accent-color);
+--footer-divider-color: #2a75d2;
+}
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+font-family: 'Inter', sans-serif;
+}
+body {
+background: var(--bg);
+color: #0f2a66;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+}
+
+/* --- Estilos de la Barra Superior --- */
+.header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 1.2rem 2.5rem;
+background: linear-gradient(90deg, var(--primary-color) 0%, #1e4a81 100%);
+color: var(--text-light);
+box-shadow: var(--card-shadow);
+border-bottom-left-radius: 15px;
+border-bottom-right-radius: 15px;
+position: sticky;
+top: 0;
+z-index: 50;
+}
+.header-left {
+display: flex;
+align-items: center;
+}
+.profile-pic {
+width: 50px;
+height: 50px;
+border-radius: 50%;
+margin-right: 1.2rem;
+border: 3px solid var(--accent-color);
+object-fit: cover;
+}
+.user-info {
+display: flex;
+flex-direction: column;
+}
+.user-info span:first-child {
+font-weight: 700;
+font-size: 1.1em;
+color: white;
+}
+.user-info span:last-child {
+font-size: 0.85em;
+color: #d0d7e3;
+margin-top: 3px;
+}
+.header-right {
+position: relative; 
+display: flex; 
+justify-content: flex-end; 
+gap: 1rem;
+}
+.button {
+padding: 0.8rem 1.8rem;
+border-radius: 30px;
+border: none;
+cursor: pointer;
+font-weight: 600;
+text-decoration: none;
+transition: all 0.3s ease;
+text-align: center;
+box-shadow: var(--button-shadow);
+font-size: 0.95em;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+}
+.button:hover {
+transform: translateY(-3px) scale(1.02);
+box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+.admin-button {
+background: linear-gradient(45deg, #6c757d 0%, #495057 100%);
+color: white;
+}
+.admin-button:hover {
+background: linear-gradient(45deg, #5a6268 0%, #3e444a 100%);
+}
+.logout-button {
+background: linear-gradient(45deg, var(--danger-color) 0%, #b32d3a 100%);
+color: white;
+}
+.logout-button:hover {
+background: linear-gradient(45deg, #b32d3a 0%, #9a202c 100%);
+}
+.hidden {
+display: none !important;
+}
+
+/* --- INICIO: NUEVOS ESTILOS PARA EL MENÚ DE HAMBURGUESA --- */
+.menu-toggle {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 50px;
+height: 50px;
+cursor: pointer;
+z-index: 60; 
+}
+
+.hamburger {
+position: relative;
+width: 30px;
+height: 2px;
+background: white;
+transition: transform 0.3s ease;
+}
+
+.hamburger::before,
+.hamburger::after {
+content: '';
+position: absolute;
+width: 30px;
+height: 2px;
+background: white;
+transition: transform 0.3s ease, top 0.3s ease, bottom 0.3s ease;
+}
+
+.hamburger::before {
+top: -10px;
+}
+
+.hamburger::after {
+bottom: -10px;
+}
+
+.menu-toggle.active .hamburger {
+background: transparent;
+}
+
+.menu-toggle.active .hamburger::before {
+top: 0;
+transform: rotate(45deg);
+}
+
+.menu-toggle.active .hamburger::after {
+bottom: 0;
+transform: rotate(-45deg);
+}
+
+.nav-menu {
+position: absolute;
+top: calc(100% + 15px);
+right: 0;
+width: 240px;
+background: #0f2a4d;
+border-radius: 12px;
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+padding: 10px;
+display: flex;
+flex-direction: column;
+gap: 5px;
+z-index: 55;
+opacity: 0;
+visibility: hidden;
+transform: translateY(-10px);
+transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+}
+
+.nav-menu.active {
+opacity: 1;
+visibility: visible;
+transform: translateY(0);
+}
+
+.nav-menu .button {
+width: 100%;
+background: transparent;
+color: #e0e6f0;
+text-align: left;
+padding: 12px 15px;
+box-shadow: none;
+border-radius: 8px;
+justify-content: flex-start;
+font-size: 1em;
+transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-menu .button:hover {
+transform: none;
+box-shadow: none;
+background: var(--secondary-color);
+color: white;
+}
+
+.nav-menu .logout-button:hover {
+background: var(--danger-color);
+color: white;
+}
+
+/* === INICIO: DISEÑO VISUAL DE LOS TABLEROS === */
+.dashboard-container {
+width: 100%;
+max-width: 1200px;
+margin: 20px auto;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 0 var(--spacing);
+}
+.search-bar {
+width: 100%;
+padding: 20px 0;
+display: flex;
+justify-content: center;
+}
+.search-bar input {
+width: 60%;
+max-width: 500px;
+padding: 12px 18px;
+border-radius: 25px;
+border: 1px solid #c3d1f0;
+font-size: 16px;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.content {
+width: 100%;
+padding: 20px 0;
+}
+.grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+gap: calc(var(--spacing) * 1.5);
+}
+
+.card {
+display: flex;
+flex-direction: column;
+justify-content: flex-end; 
+position: relative;
+height: 400px;
+border-radius: 20px;
+overflow: hidden;
+text-decoration: none; 
+background-size: cover;
+background-position: center;
+transition: transform 0.4s ease, box-shadow 0.4s ease, background-size 5s ease-out;
+box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+color: white;
+}
+
+.card::before {
+content: '';
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.85) 100%);
+z-index: 1;
+transition: background 0.4s ease;
+}
+
+.card-content {
+position: relative;
+z-index: 2;
+padding: 25px;
+transform: translateY(20px); 
+transition: transform 0.4s ease;
+}
+
+.card-content h4 {
+margin-bottom: 8px;
+font-family: 'Poppins', sans-serif;
+font-size: 1.5rem;
+font-weight: 700;
+}
+
+.card-content p {
+font-size: 0.95rem;
+line-height: 1.5;
+opacity: 0; 
+transition: opacity 0.4s ease;
+max-height: 0; 
+overflow: hidden;
+}
+
+.card:hover {
+transform: translateY(-10px);
+box-shadow: 0 16px 40px 0 rgba(31, 38, 135, 0.3);
+background-size: 110% 110%; 
+}
+
+.card:hover .card-content {
+transform: translateY(0);
+}
+
+.card:hover .card-content p {
+opacity: 1;
+max-height: 100px; 
+}
+
+.card:hover::before {
+background: linear-gradient(180deg, rgba(0,0,0,0.2) 20%, rgba(0,0,0,0.95) 100%);
+}
+/* === FIN: NUEVO DISEÑO VISUAL DE LOS TABLEROS === */
+
+
+/* === DISEÑO DEL CHATBOT === */
+.chat-avatar {
+position: fixed;
+bottom: 25px;
+right: 25px;
+width: 65px;
+height: 65px;
+border-radius: 50%;
+background: linear-gradient(45deg, var(--primary) 0%, var(--primary-light) 100%);
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+box-shadow: 0 8px 25px rgba(15, 77, 179, 0.4);
+z-index: 100;
+transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.chat-avatar:hover {
+transform: scale(1.1);
+box-shadow: 0 12px 30px rgba(15, 77, 179, 0.5);
+}
+.chat-avatar img {
+width: 40px;
+height: 40px;
+transition: transform 0.3s ease;
+}
+.chat-avatar.active img {
+transform: rotate(180deg);
+}
+.chat-panel {
+position: fixed;
+bottom: 100px;
+right: 25px;
+width: 360px;
+height: 70vh;
+max-height: 650px;
+background-color: #f4f7f9;
+border-radius: 30px;
+border: 5px solid #1c1c1e;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+z-index: 101;
+opacity: 0;
+transform: translateY(20px) scale(0.95);
+transition: opacity 0.3s ease, transform 0.3s ease;
+visibility: hidden;
+}
+.chat-panel.active {
+opacity: 1;
+transform: translateY(0) scale(1);
+visibility: visible;
+}
+.chat-header {
+background: linear-gradient(135deg, #0a1128 0%, #153b66 100%);
+padding: 15px 20px;
+display: flex;
+align-items: center;
+gap: 12px;
+color: #fff;
+flex-shrink: 0;
+}
+.chat-header .bot-avatar {
+width: 40px;
+height: 40px;
+background-color: #fff;
+border-radius: 50%;
+padding: 5px;
+}
+.chat-header .title-container {
+line-height: 1.2;
+}
+.chat-header .title {
+font-weight: 700;
+font-family: 'Poppins', sans-serif;
+}
+.chat-header .status {
+font-size: 0.8rem;
+color: #9fdd94;
+}
+.chat-body {
+flex: 1;
+padding: 20px 15px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+.msg {
+max-width: 80%;
+padding: 12px 16px;
+border-radius: 18px;
+line-height: 1.4;
+font-size: 0.95rem;
+}
+.msg.user {
+align-self: flex-end;
+background: var(--primary);
+color: #fff;
+border-bottom-right-radius: 4px;
+}
+.msg.bot {
+align-self: flex-start;
+background: #ffffff;
+color: var(--text-dark);
+border: 1px solid #e5e7eb;
+border-bottom-left-radius: 4px;
+}
+.msg.bot strong {
+color: var(--primary);
+}
+
+.quick-options {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+margin-top: 10px;
+justify-content: flex-start;
+}
+.quick-reply-btn {
+background: var(--bg-light);
+color: var(--primary);
+border: 1px solid var(--primary);
+padding: 6px 14px;
+border-radius: 16px;
+cursor: pointer;
+font-size: 0.8rem;
+font-weight: 600;
+transition: all 0.2s ease;
+text-align: center;
+}
+.quick-reply-btn:hover {
+background: var(--primary);
+color: white;
+transform: translateY(-2px);
+}
+.quick-reply-btn:active {
+transform: scale(0.95);
+}
+
+.chat-footer {
+display: flex;
+padding: 10px;
+gap: 10px;
+align-items: center;
+background-color: #ffffff;
+border-top: 1px solid #e5e7eb;
+}
+.chat-footer input {
+flex: 1;
+padding: 12px 18px;
+border-radius: 20px;
+border: 1px solid #d1d5db;
+background-color: #f9fafb;
+font-size: 0.95rem;
+}
+.chat-footer input:focus {
+outline: none;
+border-color: var(--primary);
+box-shadow: 0 0 0 2px rgba(15, 77, 179, 0.2);
+}
+.chat-footer button {
+padding: 10px;
+width: 44px;
+height: 44px;
+border-radius: 50%;
+border: none;
+background: var(--primary);
+color: #fff;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: background-color 0.2s ease;
+}
+.chat-footer button:hover {
+background: var(--primary-light);
+}
+/* === FIN DEL DISEÑO DEL CHATBOT === */
+
+
+/* Toast */
+.toast {
+position: fixed;
+left: 50%;
+transform: translateX(-50%);
+bottom: 28px;
+background: rgba(15, 77, 179, 0.95);
+color: #fff;
+padding: 10px 16px;
+border-radius: 10px;
+z-index: 999;
+opacity: 0;
+transition: opacity 0.3s;
+font-size: 0.9rem;
+box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.toast.show {
+opacity: 1;
+}
+
+/* Estilos para el panel de administración */
+.admin-modal-overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: rgba(0, 0, 0, 0.7);
+display: none;
+justify-content: center;
+align-items: center;
+z-index: 102;
+}
+.admin-modal-content {
+background-color: var(--card-bg);
+padding: 25px;
+border-radius: var(--radius);
+box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+width: 95%;
+max-width: 800px;
+height: 90%;
+min-height: 90%;
+display: flex;
+flex-direction: column;
+}
+.admin-modal-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 1px solid #e0e0e0;
+padding-bottom: 15px;
+margin-bottom: 15px;
+}
+.admin-modal-header h3 {
+margin: 0;
+font-size: 1.5rem;
+}
+.close-admin-modal {
+background: transparent;
+border: none;
+font-size: 2rem;
+cursor: pointer;
+line-height: 1;
+color: #6b7280;
+}
+.admin-panel-tabs {
+display: flex;
+gap: 10px;
+margin-bottom: 15px;
+}
+.admin-tab-btn {
+padding: 10px 15px;
+background: #f0f0f0;
+border: none;
+border-radius: 8px;
+cursor: pointer;
+font-weight: 600;
+color: #555;
+}
+.admin-tab-btn.active {
+background: var(--primary);
+color: #fff;
+}
+.admin-tab-content {
+flex-grow: 1;
+overflow-y: hidden;
+padding-right: 10px;
+display: flex;
+flex-direction: column;
+}
+.report-section {
+display: flex;
+flex-direction: column;
+gap: 15px;
+}
+.report-controls {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+align-items: flex-end;
+}
+.report-controls label {
+font-size: 0.9rem;
+color: #555;
+display: block;
+margin-bottom: 5px;
+}
+.report-controls select,
+.report-controls input[type="text"] {
+padding: 8px;
+border-radius: 8px;
+border: 1px solid #ccc;
+font-size: 1rem;
+}
+.report-controls button {
+padding: 10px 15px;
+border: none;
+border-radius: 8px;
+cursor: pointer;
+font-weight: 600;
+white-space: nowrap;
+}
+#loadDataBtn {
+background: var(--primary);
+color: #fff;
+}
+.export-btn {
+background: #16a34a;
+color: #fff;
+}
+.table-scroll-container {
+flex-grow: 1;
+overflow: auto;
+margin-top: 15px;
+max-height: 500px;
+}
+#reportTableContainer table {
+width: 100%;
+min-width: 600px;
+border-collapse: collapse;
+}
+#reportTableContainer th,
+#reportTableContainer td {
+border: 1px solid #ddd;
+padding: 10px;
+text-align: left;
+font-size: 0.9rem;
+}
+#reportTableContainer th {
+background-color: #f4f4f4;
+font-weight: 600;
+}
+.delete-section h4 {
+margin-bottom: 10px;
+}
+.user-delete-list {
+display: flex;
+flex-direction: column;
+gap: 10px;
+flex-grow: 1;
+overflow-y: auto;
+max-height: 400px;
+}
+.user-delete-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px;
+background: #f8f8f8;
+border-radius: 8px;
+}
+.user-delete-item span {
+font-weight: 600;
+}
+.delete-btn {
+background: #dc2626;
+color: #fff;
+padding: 8px 12px;
+border-radius: 8px;
+border: none;
+cursor: pointer;
+}
+.delete-all-section {
+margin-top: 30px;
+padding-top: 20px;
+border-top: 1px solid #e0e0e0;
+}
+.delete-all-section p {
+margin-bottom: 10px;
+}
+.delete-all-section input {
+margin-right: 10px;
+}
+
+/* Estilos para el modal de resumen */
+.summary-modal-overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: rgba(0, 0, 0, 0.7);
+display: none;
+justify-content: center;
+align-items: center;
+z-index: 103;
+}
+.summary-modal-content {
+background-color: var(--card-bg);
+padding: 25px;
+border-radius: var(--radius);
+box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+width: 95%;
+max-width: 900px;
+height: 90%;
+min-height: 90%;
+display: flex;
+flex-direction: column;
+}
+.summary-modal-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 1px solid #e0e0e0;
+padding-bottom: 15px;
+margin-bottom: 15px;
+}
+.summary-modal-header h3 {
+margin: 0;
+font-size: 1.5rem;
+}
+.close-summary-modal {
+background: transparent;
+border: none;
+font-size: 2rem;
+cursor: pointer;
+line-height: 1;
+color: #6b7280;
+}
+.summary-content {
+flex-grow: 1;
+overflow-y: hidden;
+display: flex;
+flex-direction: column;
+}
+.summary-controls {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+margin-bottom: 15px;
+}
+.summary-controls select,
+.summary-controls input {
+padding: 8px;
+border-radius: 8px;
+border: 1px solid #ccc;
+}
+.summary-table-container {
+flex-grow: 1;
+overflow-y: auto;
+}
+#summaryTable {
+width: 100%;
+border-collapse: collapse;
+}
+#summaryTable th, #summaryTable td {
+border: 1px solid #ddd;
+padding: 10px;
+text-align: left;
+font-size: 0.9rem;
+white-space: nowrap;
+}
+#summaryTable th {
+background-color: #f4f4f4;
+}
+.summary-delete-section {
+margin-top: 20px;
+padding-top: 15px;
+border-top: 1px solid #e0e0e0;
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+.summary-delete-section input {
+width: auto;
+}
+.summary-delete-controls {
+display: flex;
+align-items: center;
+gap: 10px;
+}
+/* Estilos para el pie de página */
+.footer {
+background-color: var(--footer-bg);
+color: var(--footer-text-color);
+padding: 40px var(--spacing);
+font-size: 0.9rem;
+line-height: 1.6;
+margin-top: auto;
+width: 100%;
+}
+.footer-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+gap: var(--spacing);
+}
+.footer-column h3 {
+font-size: 1.1rem;
+font-weight: 700;
+color: var(--footer-link-color);
+margin-bottom: 15px;
+}
+.footer-column ul {
+list-style: none;
+padding: 0;
+margin: 0;
+}
+.footer-column ul li {
+margin-bottom: 8px;
+}
+.footer-column ul li a {
+color: var(--footer-text-color);
+text-decoration: none;
+transition: color 0.2s ease;
+cursor: pointer;
+}
+.footer-column ul li a:hover {
+color: var(--footer-link-color);
+}
+.footer-bottom {
+text-align: center;
+margin-top: 40px;
+padding-top: 20px;
+border-top: 1px solid var(--footer-divider-color);
+}
+.footer-bottom p {
+margin: 0;
+}
+
+/* Media Queries */
+@media (max-width: 480px) {
+.chat-panel {
+width: 95vw;
+height: 75vh;
+right: 2.5vw;
+bottom: 90px;
+}
+.search-bar input {
+width: 80%;
+}
+.report-controls, .summary-controls {
+flex-direction: column;
+align-items: stretch;
+}
+}
+@media (max-width: 768px) {
+.header {
+flex-direction: column;
+align-items: flex-start;
+padding: 1.5rem;
+gap: 1rem;
+}
+.header-left {
+width: 100%;
+justify-content: flex-start;
+}
+.header-right {
+width: 100%;
+justify-content: flex-end;
+gap: 0.5rem;
+margin-top: 10px;
+}
+.grid {
+grid-template-columns: 1fr;
+}
+.footer-grid {
+grid-template-columns: 1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+<div class="header-left">
+<img src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp-ed30a86b8c4ca887773594c2.wixmp.com/i/f3bba995-3f5f-4ec0-b186-00f176228ad2/d3d4kwp-1bcd77d7-c6cc-40dc-997a-48b7d00d6134.png/v1/fill/w_713,h_961,q_75,strp/udep_logo_by_migueltrega-d3d4kwp.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwic3ViIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl0sIm9iaiI-WyJpL2YzYmJhOTk1LTNmNWYtNGVjMC1iMTg2LTAwZjE3NjIyOGFkMi9kM2Q0a3dwLTFiY2Q3N2Q3LWM2Y2MtNDBkYy05OTdhLTQ4YjdkMDBkNjEzNC5wbmciLCJ3aWR0aCI6Ijw9NzEzIiwiaGVpZ2h0IjoiPD05NjEifV1dfQ.RFvJSpCJAF95pmGJAkkfDVn7BOipsSnhG4F2yAcm-Ro" alt="Foto de Perfil" class="profile-pic" id="profile-pic">
+<div class="user-info">
+<span id="user-display-name"></span>
+<span><span id="user-role"></span></span>
+</div>
+</div>
+<div class="header-right">
+<div id="menu-toggle" class="menu-toggle">
+<div class="hamburger">
+<span></span>
+<span></span>
+<span></span>
+</div>
+</div>
+<nav id="nav-menu" class="nav-menu">
+<button class="button admin-button hidden" id="admin-button"><i class="material-icons">settings</i>Admin</button>
+<button class="button logout-button" id="logout-button-js"><i class="material-icons">exit_to_app</i>Salir</button>
+</nav>
+</div>
+</header>
+
+<div class="dashboard-container">
+<div class="search-bar">
+<input id="searchInput" type="search" placeholder="Buscar módulo...">
+</div>
+<div class="content">
+<div class="grid" id="modulesGrid"></div>
+</div>
+</div>
+
+<div class="chat-avatar" id="chatAvatar" title="Asistente Virtual">
+<img src="https://www.pngarts.com/files/4/Robot-PNG-Background-Image.png" alt="Robot"/>
+</div>
+<div class="chat-panel" id="chatPanel">
+<div class="chat-header">
+<img src="https://www.pngarts.com/files/4/Robot-PNG-Background-Image.png" alt="Bot Avatar" class="bot-avatar"/>
+<div class="title-container">
+<div class="title">Asistente Académico</div>
+<div class="status">● En línea</div>
+</div>
+</div>
+<div class="chat-body" id="chatBody"></div>
+<div class="chat-footer">
+<input type="text" id="chatInput" placeholder="Pregunta por un módulo..."/>
+<button id="chatSend" aria-label="Enviar mensaje"><i class="material-icons">send</i></button>
+</div>
+</div>
+
+<div class="toast" id="toast">Mensaje</div>
+
+<div class="admin-modal-overlay" id="adminModalOverlay">
+<div class="admin-modal-content">
+<div class="admin-modal-header">
+<h3>Panel de Administración</h3>
+<button class="close-admin-modal" id="closeAdminModal">&times;</button>
+</div>
+<div class="admin-modal-body">
+<div class="admin-panel-tabs">
+<button id="tabReportes" class="admin-tab-btn active">Reportes</button>
+<button id="tabEliminar" class="admin-tab-btn">Eliminar Historial</button>
+</div>
+<div id="reportesContent" class="admin-tab-content">
+<div class="report-section">
+<h4>Filtro de Registros</h4>
+<div class="report-controls">
+<div style="flex-grow:1;">
+<label for="reportYear">Año:</label>
+<select id="reportYear"></select>
+</div>
+<div style="flex-grow:1;">
+<label for="reportMonth">Mes:</label>
+<select id="reportMonth">
+<option value="">Todos</option>
+<option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+<option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+<option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+<option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+</select>
+</div>
+<button id="loadDataBtn">Cargar Datos</button>
+</div>
+<div class="report-controls">
+<button id="summaryUserBtn">Resumen por Usuario</button>
+<button id="summaryModuleBtn">Resumen por Módulo</button>
+</div>
+</div>
+<div class="table-scroll-container">
+<div id="reportTableContainer"></div>
+</div>
+</div>
+<div id="eliminarContent" class="admin-tab-content" style="display:none;">
+<div class="delete-section">
+<h4>Eliminar por Usuario</h4>
+<div class="user-delete-list" id="userDeleteList"></div>
+</div>
+<div class="delete-all-section">
+<h4>Eliminar Todo el Historial</h4>
+<p>Para confirmar, escribe "ELIMINAR" en el cuadro de abajo.</p>
+<input type="text" id="confirmDeleteAllInput" placeholder="Escribe ELIMINAR">
+<button id="deleteAllBtn" class="delete-btn">Eliminar Todo</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="summary-modal-overlay" id="summaryModalOverlay">
+<div class="summary-modal-content">
+<div class="summary-modal-header">
+<h3 id="summaryTitle"></h3>
+<button class="close-summary-modal" id="closeSummaryModal">&times;</button>
+</div>
+<div class="summary-content">
+<div class="summary-controls">
+<div>
+<label for="summaryYear">Año:</label>
+<select id="summaryYear"></select>
+</div>
+<div>
+<label for="summaryMonth">Mes:</label>
+<select id="summaryMonth">
+<option value="">Todos</option>
+<option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+<option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+<option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+<option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+</select>
+</div>
+<button id="summaryLoadBtn" style="background: var(--primary); color: #fff; padding: 10px 15px; border-radius: 8px; border: none; cursor: pointer;">Cargar</button>
+<button id="summaryExportBtn" class="export-btn" style="display:none;"></button>
+</div>
+<div class="summary-table-container">
+<div id="summaryTableContainer"></div>
+</div>
+<div class="summary-delete-section">
+<h4>Eliminar Historial</h4>
+<div class="summary-delete-controls">
+<input type="text" id="summaryConfirmDeleteInput" placeholder="Escribe ELIMINAR">
+<button id="summaryDeleteBtn" class="delete-btn">Eliminar</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<footer class="footer">
+<div class="footer-grid">
+<div class="footer-column">
+<h3>Nuestras Secciones</h3>
+<ul>
+<li><a href="#" class="proto-link">Actividades de fin de semana</a></li>
+<li><a href="#" class="proto-link">Proyectos de Startup</a></li>
+<li><a href="#" class="proto-link">Bolsas de prácticas</a></li>
+<li><a href="#" class="proto-link">Chatbot Académico</a></li>
+<li><a href="solicitudes-de-mentorias.html">Solicitudes de Mentorías</a></li>
+<li><a href="universidad.html">Bibliotecas Académicas</a></li>
+<li><a href="#" class="proto-link">Nuestros aliados</a></li>
+<li><a href="#" class="proto-link">Oportunidades</a></li>
+<li><a href="#" class="proto-link">Tablero</a></li>
+</ul>
+</div>
+<div class="footer-column">
+<h3>Enlaces UDEP</h3>
+<ul>
+<li><a href="https://siga.udep.edu.pe/login.htm" target="_blank">SIGA</a></li>
+<li><a href="https://udep.instructure.com/" target="_blank">Canvas</a></li>
+<li><a href="https://www.udep.edu.pe/" target="_blank">Página web UDEP</a></li>
+<li><a href="https://www.udep.edu.pe/biblioteca/" target="_blank">Biblioteca UDEP</a></li>
+<li><a href="https://www.udep.edu.pe/ingenieria/" target="_blank">Ingeniería UDEP</a></li>
+</ul>
+</div>
+<div class="footer-column">
+<h3>Redes Sociales</h3>
+<ul>
+<li><a href="https://www.instagram.com/elsentimientoguinda/" target="_blank">El Sentimiento Guinda</a></li>
+<li><a href="https://www.instagram.com/univasudep_lima/" target="_blank">UNIVAS UDEP Lima</a></li>
+</ul>
+</div>
+<div class="footer-column">
+<h3>Contacto</h3>
+<ul>
+<li><a href="mailto:alvaro.quiroz@alum.udep.edu.pe">alvaro.quiroz@alum.udep.edu.pe</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<p>&copy; 2024 redUni2. Todos los derechos reservados.</p>
+</div>
+</footer>
+
+<script>
+// === FUNCIONES DE CONTROL DE SUSCRIPCIÓN ===
+// CORREGIDO: Claves sincronizadas con index.html
+const KEY_PAYMENTS = 'r2_payments_v5';
+const DURATION_ACCESS = 30 * 60 * 1000; // 30 minutos (sincronizado)
+
+function getPayments(){ return JSON.parse(localStorage.getItem(KEY_PAYMENTS) || '[]'); }
+
+function hasUserPaid(email) {
+    const payments = getPayments();
+    const userPayments = payments.filter(p => p.email === email && p.approved === true && !p.suspended);
+    if (userPayments.length === 0) return false;
+    userPayments.sort((a, b) => new Date(b.approvedDate) - new Date(a.approvedDate));
+    const lastPayment = userPayments[0];
+    const paymentDate = new Date(lastPayment.approvedDate).getTime();
+    const currentDate = Date.now();
+    const timeDiff = currentDate - paymentDate;
+    return timeDiff < DURATION_ACCESS;
+}
+
+// === DATOS DE USUARIO Y MÓDULOS ===
+// CORREGIDO: Lectura segura desde localStorage
+let currentUser = {
+email: localStorage.getItem('currentUserEmail') || null,
+name: localStorage.getItem('currentUserName') || null, 
+role: localStorage.getItem('userRole') || 'alumno'
+};
+
+// Validación de seguridad: Si faltan datos básicos, logout automático
+if (!currentUser.email) {
+    alert("Sesión no iniciada. Redirigiendo al login...");
+    window.location.href = 'index.html';
+}
+
+const modules = [
+{ slug: 'solicitudes-de-mentorias', title: 'Solicitudes de Mentorías', desc: 'Conéctate con expertos de tu área.', image: 'https://picsum.photos/600/400?seed=8', link: 'solicitudes-de-mentorias.html', keywords: ['mentorías', 'asesorías', 'expertos', 'conectar', 'solicitudes'] },
+{ slug: 'bibliotecas-academicas', title: 'Bibliotecas Académicas', desc: 'Acceso a recursos e investigaciones.', image: 'https://picsum.photos/600/400?seed=9', link: 'universidad.html', keywords: ['bibliotecas', 'libros', 'recursos', 'investigación', 'académicas'] }
+];
+
+// === BASE DE CONOCIMIENTO DEL CHATBOT ===
+const chatKnowledgeBase = [
+    {
+        id: 'mentorias_explicacion',
+        context: 'mentorias',
+        keywords: ['mentor', 'asesoria', 'asesorías', 'solicitar', 'ofrecer', 'post', 'publicar', 'cálculo', 'ciclo', 'alumnos', 'conectar', 'expertos', 'necesito', 'ayuda'],
+        response: `<strong>¿Cómo usar las Mentorías?</strong><br>Este módulo te conecta con compañeros expertos. Si <strong>necesitas ayuda</strong>, crea una publicación con el curso y ciclo. Si <strong>puedes ayudar</strong>, publica una oferta. El tablero filtra automáticamente para que encuentres matches rápidamente. ¡Es genial para resolver dudas con tus pares!`
+    },
+    {
+        id: 'mentorias_tecnica_usuario',
+        context: 'mentorias',
+        keywords: ['tecnica', 'codigo', 'html', 'javascript', 'funciona', 'buscador', 'admin'],
+        response: `<strong>Funciones Técnicas Disponibles:</strong><br>El sistema usa búsqueda por texto y filtro por ciclo. Como administrador, puedes borrar contenido moderado. Todo funciona directamente en el navegador para una experiencia fluida y rápida.`
+    },
+    {
+        id: 'biblioteca_explicacion',
+        context: 'biblioteca',
+        keywords: ['biblioteca', 'archivo', 'archivos', 'recursos', 'libros', 'ciclo', 'tarjeta', 'grid', 'dms', 'acceso'],
+        response: `<strong>Navegando por la Biblioteca:</strong><br>Aquí encontrarás recursos organizados por los 10 ciclos de la carrera. Cada tarjeta representa un ciclo. Observa el estado (Inactivo/Activo) para saber si puedes acceder al material en ese momento.`
+    },
+    {
+        id: 'biblioteca_subida',
+        context: 'biblioteca',
+        keywords: ['subir', 'upload', 'wizard', 'paso', 'pasos', 'formulario', 'curso', 'tipo', 'material', 'adjuntar'],
+        response: `<strong>Subir Archivos (Paso a paso):</strong><br>1. Selecciona el ciclo en el tablero.<br>2. Elige el curso y el tipo de material.<br>3. Carga el archivo principal (obligatorio).<br>Puedes añadir archivos extra opcionales. ¡Es muy sencillo!`
+    },
+    {
+        id: 'biblioteca_timer',
+        context: 'biblioteca',
+        keywords: ['tiempo', 'temporizador', 'expira', 'segundos', '60', 'sesion', 'acceso', 'temporario', 'duracion'],
+        response: `<strong>Sobre la duración del acceso:</strong><br>Una vez que activas un ciclo, tienes una <strong>ventana de 60 segundos</strong> para descargar o ver el contenido. Pasado ese tiempo, el ciclo se cierra automáticamente. Esto mantiene la plataforma segura y organizada.`
+    }
+];
+
+const randomSuggestions = [
+    "¿Cómo funciona el módulo de Mentorías?",
+    "¿Cómo puedo subir archivos a la Biblioteca?",
+    "¿Por qué se cierra el acceso a los archivos?",
+    "¿Cómo filtro las publicaciones?",
+    "Ir a Solicitudes de Mentorías",
+    "Ir a Bibliotecas Académicas"
+];
+
+// === INICIALIZACIÓN ===
+document.addEventListener('DOMContentLoaded', () => {
+// Validación inicial
+if (!currentUser.email) {
+    window.location.href = 'index.html';
+    return;
+}
+
+const userDisplayName = document.getElementById('user-display-name');
+userDisplayName.textContent = currentUser.name || currentUser.email;
+document.getElementById('user-role').textContent = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
+if (currentUser.role === 'admin') document.getElementById('admin-button').classList.remove('hidden');
+
+renderModules(modules);
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+const searchTerm = e.target.value.toLowerCase();
+const filteredModules = modules.filter(m => m.title.toLowerCase().includes(searchTerm) || m.desc.toLowerCase().includes(searchTerm));
+renderModules(filteredModules);
+});
+
+document.getElementById('logout-button-js').addEventListener('click', () => {
+    // Limpiamos todas las claves
+    localStorage.removeItem('currentUserEmail');
+    localStorage.removeItem('currentUserName');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('r2_current_user');
+    window.location.href = 'index.html';
+});
+
+// === CONFIGURACIÓN DEL FOOTER (INTERCEPCIÓN DE ENLACES) ===
+setupFooterLinks();
+
+// === VERIFICACIÓN DE SUSCRIPCIÓN ===
+// Solo verificamos si es alumno. Los admins entran gratis.
+if (currentUser.role === 'alumno') {
+    const subscriptionCheckInterval = setInterval(() => {
+        const currentUserEmail = localStorage.getItem('currentUserEmail');
+        if (!currentUserEmail) {
+            clearInterval(subscriptionCheckInterval);
+            window.location.href = 'index.html';
+            return;
+        }
+        if (!hasUserPaid(currentUserEmail)) {
+            clearInterval(subscriptionCheckInterval);
+            showToast('Tu suscripción ha vencido. Serás redirigido al inicio de sesión.');
+            setTimeout(() => {
+                localStorage.removeItem('currentUserEmail');
+                localStorage.removeItem('currentUserName');
+                localStorage.removeItem('userRole');
+                window.location.href = 'index.html';
+            }, 2000);
+        }
+    }, 5000);
+}
+
+// === LÓGICA DEL CHATBOT ===
+const chatAvatar = document.getElementById('chatAvatar');
+const chatPanel = document.getElementById('chatPanel');
+const chatSend = document.getElementById('chatSend');
+const chatInput = document.getElementById('chatInput');
+const chatBody = document.getElementById('chatBody');
+
+chatAvatar.addEventListener('click', () => {
+const isActive = chatPanel.classList.toggle('active');
+chatAvatar.classList.toggle('active');
+
+if (isActive) {
+if (chatBody.children.length === 0) {
+setTimeout(() => {
+addBotMessage("¡Hola! Soy tu Asistente Académico. Puedo explicarte cómo usar las <strong>Mentorías</strong> y las <strong>Bibliotecas</strong>. ¡Pregúntame lo que necesites!");
+}, 300);
+}
+} else {
+setTimeout(() => {
+chatBody.innerHTML = '';
+}, 300);
+}
+});
+
+chatSend.addEventListener('click', sendChatMessage);
+chatInput.addEventListener('keypress', (e) => {
+if (e.key === 'Enter') sendChatMessage();
+});
+
+if (currentUser.role === 'admin') {
+setupAdminPanel();
+}
+});
+
+// === FUNCIÓN DE RENDERIZADO DE MÓDULOS ===
+function renderModules(modulesToRender) {
+const grid = document.getElementById('modulesGrid');
+grid.innerHTML = '';
+modulesToRender.forEach(module => {
+const cardLink = document.createElement('a');
+cardLink.className = 'card';
+cardLink.href = module.link;
+cardLink.style.backgroundImage = `url('${module.image}')`;
+cardLink.innerHTML = `
+<div class="card-content">
+<h4>${module.title}</h4>
+<p>${module.desc}</p>
+</div>`;
+
+cardLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.location.href = module.link;
+});
+
+grid.appendChild(cardLink);
+});
+}
+
+// === CONFIGURACIÓN DE ENLACES DEL FOOTER ===
+function setupFooterLinks() {
+    const protoLinks = document.querySelectorAll('.proto-link');
+    protoLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('Funcionalidad en proceso de creación. Prototipo activo');
+        });
+    });
+}
+
+// Funciones del Chat
+function addUserMessage(message) {
+const userMsg = document.createElement('div');
+userMsg.className = 'msg user';
+userMsg.textContent = message;
+document.getElementById('chatBody').appendChild(userMsg);
+scrollToBottom();
+}
+
+function addBotMessage(htmlContent, showOptions = false) {
+const botMsg = document.createElement('div');
+botMsg.className = 'msg bot';
+botMsg.innerHTML = htmlContent;
+
+if (showOptions) {
+    const optionsContainer = document.createElement('div');
+    optionsContainer.className = 'quick-options';
+    
+    const shuffled = randomSuggestions.sort(() => 0.5 - Math.random());
+    const selectedSuggestions = shuffled.slice(0, 3);
+
+    selectedSuggestions.forEach(suggestion => {
+        const btn = document.createElement('button');
+        btn.className = 'quick-reply-btn';
+        btn.textContent = suggestion;
+        btn.onclick = () => {
+            addUserMessage(suggestion);
+            chatInput.value = ''; 
+            setTimeout(() => generateBotResponse(suggestion.toLowerCase()), 500);
+        };
+        optionsContainer.appendChild(btn);
+    });
+
+    botMsg.appendChild(optionsContainer);
+}
+
+document.getElementById('chatBody').appendChild(botMsg);
+scrollToBottom();
+}
+
+function scrollToBottom() {
+const chatBody = document.getElementById('chatBody');
+chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function sendChatMessage() {
+const chatInput = document.getElementById('chatInput');
+const message = chatInput.value.trim();
+if (!message) return;
+addUserMessage(message);
+chatInput.value = '';
+setTimeout(() => {
+generateBotResponse(message.toLowerCase());
+}, 800); 
+}
+
+function normalizeText(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function generateBotResponse(userMessage) {
+    const normalizedMsg = normalizeText(userMessage);
+    let bestMatch = null;
+    let maxMatches = 0;
+
+    chatKnowledgeBase.forEach(knowledge => {
+        let matches = 0;
+        knowledge.keywords.forEach(keyword => {
+            const normKeyword = normalizeText(keyword);
+            if (normalizedMsg.includes(normKeyword)) {
+                matches++;
+            }
+        });
+
+        if (matches > maxMatches) {
+            maxMatches = matches;
+            bestMatch = knowledge;
+        }
+    });
+
+    if (bestMatch && maxMatches > 0) {
+        addBotMessage(bestMatch.response);
+    } else {
+        const fallbackMsg = "No estoy seguro de haber entendido eso. ¿Podrías reformular o intentar con una de estas sugerencias?";
+        addBotMessage(fallbackMsg, true); 
+    }
+}
+
+function showToast(message) {
+const toast = document.getElementById('toast');
+toast.textContent = message;
+toast.classList.add('show');
+setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// === Funciones para el panel de administración ===
+function setupAdminPanel() {
+const adminButton = document.getElementById('admin-button');
+const adminModalOverlay = document.getElementById('adminModalOverlay');
+const closeAdminModal = document.getElementById('closeAdminModal');
+const tabReportes = document.getElementById('tabReportes');
+const tabEliminar = document.getElementById('tabEliminar');
+const reportesContent = document.getElementById('reportesContent');
+const eliminarContent = document.getElementById('eliminarContent');
+
+adminButton.addEventListener('click', () => {
+adminModalOverlay.style.display = 'flex';
+});
+
+closeAdminModal.addEventListener('click', () => {
+adminModalOverlay.style.display = 'none';
+});
+
+tabReportes.addEventListener('click', () => {
+tabReportes.classList.add('active');
+tabEliminar.classList.remove('active');
+reportesContent.style.display = 'block';
+eliminarContent.style.display = 'none';
+});
+
+tabEliminar.addEventListener('click', () => {
+tabEliminar.classList.add('active');
+tabReportes.classList.remove('active');
+reportesContent.style.display = 'none';
+eliminarContent.style.display = 'block';
+});
+
+const currentYear = new Date().getFullYear();
+const reportYearSelect = document.getElementById('reportYear');
+const summaryYearSelect = document.getElementById('summaryYear');
+
+for (let year = currentYear; year >= 2020; year--) {
+const option1 = document.createElement('option');
+option1.value = year;
+option1.textContent = year;
+reportYearSelect.appendChild(option1);
+const option2 = document.createElement('option');
+option2.value = year;
+option2.textContent = year;
+summaryYearSelect.appendChild(option2);
+}
+
+document.getElementById('summaryUserBtn').addEventListener('click', () => {
+showSummaryModal('Resumen por Usuario');
+});
+
+document.getElementById('summaryModuleBtn').addEventListener('click', () => {
+showSummaryModal('Resumen por Módulo');
+});
+}
+
+function showSummaryModal(title) {
+const summaryModalOverlay = document.getElementById('summaryModalOverlay');
+const summaryTitle = document.getElementById('summaryTitle');
+const summaryExportBtn = document.getElementById('summaryExportBtn');
+summaryTitle.textContent = title;
+summaryModalOverlay.style.display = 'flex';
+summaryExportBtn.style.display = 'inline-block';
+summaryExportBtn.textContent = `Exportar ${title}`;
+}
+
+document.getElementById('closeSummaryModal').addEventListener('click', () => {
+document.getElementById('summaryModalOverlay').style.display = 'none';
+});
+
+// === Lógica del menú hamburguesa ===
+document.addEventListener('DOMContentLoaded', () => {
+const menuToggle = document.getElementById('menu-toggle');
+const navMenu = document.getElementById('nav-menu');
+
+menuToggle.addEventListener('click', (e) => {
+e.stopPropagation(); 
+menuToggle.classList.toggle('active');
+navMenu.classList.toggle('active');
+});
+
+document.addEventListener('click', (e) => {
+if (!navMenu.contains(e.target) && !menuToggle.contains(e.target)) {
+menuToggle.classList.remove('active');
+navMenu.classList.remove('active');
+}
+});
+});
+</script>
+</body>
+</html>

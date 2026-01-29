@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selección de Carrera - Plataforma Educativa</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #003366; /* Azul Oscuro UDEP */
+            --secondary-color: #1e4a81; /* Azul intermedio */
+            --accent-color: #ffc107; /* Amarillo para resaltar */
+            --text-dark: #2c3e50;
+            --text-light: #ecf0e1;
+            --bg-light: #f4f7f6;
+            --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            --button-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            --danger-color: #dc3545; /* Rojo para acciones peligrosas */
+        }
+
+        /* --- Estilos Generales --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--text-dark);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden; 
+        }
+
+        /* --- Estilos del Header --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 2.5rem;
+            background: linear-gradient(90deg, #003366 0%, #1e4a81 100%);
+            color: #ecf0e1;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+        .profile-pic {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-right: 1.2rem;
+            border: 3px solid var(--accent-color);
+            object-fit: cover;
+        }
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .user-info span:first-child {
+            font-weight: 700;
+            font-size: 1.1em;
+            color: white;
+        }
+        .user-info span:last-child {
+            font-size: 0.85em;
+            color: #d0d7e3;
+            margin-top: 3px;
+        }
+        .header-right {
+            position: relative;
+            display: flex;
+            gap: 1rem;
+        }
+        .button {
+            padding: 0.8rem 1.8rem;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+        }
+        .button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+        .admin-button {
+            background: linear-gradient(45deg, #6c757d 0%, #495057 100%);
+            color: white;
+        }
+        .back-button {
+            background: linear-gradient(45deg, #42a5f5 0%, #1976d2 100%);
+            color: white;
+        }
+        .logout-button {
+            background: linear-gradient(45deg, #dc3545 0%, #b32d3a 100%);
+            color: white;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Estilos del Contenido Principal --- */
+        .main-content {
+            flex-grow: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .section-title h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background-color: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .section-title p {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-top: 25px;
+        }
+
+        .careers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .career-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; 
+            min-height: 350px;
+            border-radius: 12px;
+            overflow: hidden;
+            text-decoration: none;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .career-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: inherit;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 1;
+        }
+
+        .career-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to top, rgba(10, 25, 41, 0.9) 10%, rgba(10, 25, 41, 0) 70%);
+            z-index: 2;
+        }
+
+        .career-card.disabled {
+            filter: grayscale(100%) contrast(0.8);
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .career-card:hover:not(.disabled) {
+            transform: translateY(-8px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .career-card:hover:not(.disabled)::before {
+            transform: scale(1.1);
+        }
+
+        .card-content {
+            padding: 25px;
+            position: relative;
+            z-index: 3;
+            color: white;
+            transform: translateY(10px);
+            transition: transform 0.4s ease;
+        }
+
+        .career-card:hover:not(.disabled) .card-content {
+            transform: translateY(0);
+        }
+
+        .card-content h3 {
+           font-size: 1.6rem;
+           font-weight: 700;
+           line-height: 1.2;
+           margin-bottom: 10px;
+           text-shadow: 1px 1px 5px rgba(0,0,0,0.5);
+        }
+        
+        .card-action {
+            font-weight: 600;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .badge-available {
+            display: inline-block;
+            background: var(--accent-color);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 10px rgba(255, 193, 7, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+        }
+
+        .badge-coming-soon {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.8);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .card-action i {
+            transition: transform 0.3s ease;
+        }
+
+        .career-card:hover:not(.disabled) .card-action i {
+            transform: translateX(5px);
+        }
+
+        /* --- Toast Notification --- */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background-color: #333;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast i {
+            color: #ffc107;
+            font-size: 1.2rem;
+        }
+
+        /* --- Estilos del Footer --- */
+        .footer {
+            background-color: #003366;
+            color: #ffffff;
+            padding: 40px 20px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            width: 100%;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .footer-column h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-bottom: 15px;
+        }
+        .footer-column ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .footer-column ul li {
+            margin-bottom: 8px;
+        }
+        .footer-column ul li a {
+            color: #ffffff;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .footer-column ul li a:hover {
+            color: var(--accent-color);
+        }
+        .footer-bottom {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #2a75d2;
+        }
+        .footer-bottom p {
+            margin: 0;
+        }
+
+        /* --- Estilos del Menú de Hamburguesa --- */
+        .header-right {
+            position: relative;
+        }
+
+        .menu-toggle {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 30px;
+            height: 22px;
+            cursor: pointer;
+            z-index: 60;
+            transition: transform 0.3s ease;
+        }
+
+        .menu-toggle .hamburger {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .menu-toggle .hamburger span {
+            display: block;
+            width: 100%;
+            height: 3px;
+            background-color: white;
+            border-radius: 5px;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .menu-toggle.active .hamburger span:nth-child(2) {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        .menu-toggle.active .hamburger span:first-child {
+            transform: translateY(9px) rotate(45deg);
+        }
+
+        .menu-toggle.active .hamburger span:last-child {
+            transform: translateY(-9px) rotate(-45deg);
+        }
+
+        .nav-menu {
+            position: absolute;
+            top: calc(100% + 15px);
+            right: 0;
+            width: 240px;
+            background-color: #0f2a4d;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s ease;
+            z-index: 55;
+        }
+
+        .nav-menu.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .nav-menu .button {
+            background: transparent;
+            box-shadow: none;
+            color: #e0e6f0;
+            justify-content: flex-start;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin: 5px 0;
+            width: 100%;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .nav-menu .button:hover {
+            transform: none;
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .nav-menu .button i {
+            font-size: 1.2em;
+            margin-right: 10px;
+        }
+        
+        .nav-menu .logout-button:hover {
+            background-color: var(--danger-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                padding: 1.2rem 1rem;
+            }
+            .header-right {
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-top: 1rem;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            .section-title h1 {
+                font-size: 2rem;
+            }
+            .careers-grid {
+                grid-template-columns: 1fr;
+                max-width: 400px;
+                margin: 0 auto;
+            }
+            .career-card {
+                min-height: 250px;
+            }
+            .card-content h3 {
+                font-size: 1.3rem;
+            }
+            .nav-menu {
+                width: 90vw;
+                right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8MTY3ODQ1NjQ1MHx8MA%3D%3D" alt="Foto de Perfil" class="profile-pic" id="profile-pic">
+            <div class="user-info">
+                <span>¡Hola, <span id="user-name">Usuario</span>!</span>
+                <span><span id="user-role">Rol</span></span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="menu-toggle" id="menu-toggle">
+                <div class="hamburger">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+            <nav class="nav-menu" id="nav-menu">
+                <a href="reduni2.html" class="button back-button">
+                    <i class="material-icons">arrow_back</i>
+                    Volver
+                </a>
+                <!-- BOTÓN AGREGAR ELIMINADO SEGÚN SOLICITUD -->
+                <button class="button admin-button hidden" id="admin-button">
+                    <i class="material-icons">settings</i>
+                    Admin
+                </button>
+                <button class="button logout-button" onclick="logout()">
+                    <i class="material-icons">exit_to_app</i>
+                    Salir
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="section-title">
+            <h1>Elige tu Carrera</h1>
+            <p>Accede a la biblioteca de recursos específica para tu programa académico.</p>
+        </div>
+
+        <div class="careers-grid" id="careers-grid-container">
+            <!-- Tarjetas generadas por JS -->
+        </div>
+    </main>
+    
+    <div class="toast-container" id="toast-container"></div>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-column">
+                <h3>Nuestras Secciones</h3>
+                <ul>
+                    <li><a href="#">Actividades de fin de semana</a></li>
+                    <li><a href="#">Proyectos de Startup</a></li>
+                    <li><a href="#">Bolsas de prácticas</a></li>
+                    <li><a href="#">Chatbot Académico</a></li>
+                    <li><a href="#">Solicitudes de Mentorías</a></li>
+                    <li><a href="#">Bibliotecas Académicas</a></li>
+                    <li><a href="#">Nuestros aliados</a></li>
+                    <li><a href="#">Oportunidades</a></li>
+                    <li><a href="reduni2.html">Tablero</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Enlaces UDEP</h3>
+                <ul>
+                    <li><a href="https://siga.udep.edu.pe/login.htm" target="_blank">SIGA</a></li>
+                    <li><a href="https://udep.instructure.com/" target="_blank">Canvas</a></li>
+                    <li><a href="https://www.udep.edu.pe/" target="_blank">Página web UDEP</a></li>
+                    <li><a href="https://www.udep.edu.pe/biblioteca/" target="_blank">Biblioteca UDEP</a></li>
+                    <li><a href="https://www.udep.edu.pe/ingenieria/" target="_blank">Ingeniería UDEP</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Redes Sociales</h3>
+                <ul>
+                    <li><a href="https://www.instagram.com/elsentimientoguinda/" target="_blank">El Sentimiento Guinda</a></li>
+                    <li><a href="https://www.instagram.com/univasudep_lima/" target="_blank">UNIVAS UDEP Lima</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Contacto</h3>
+                <ul>
+                    <li><a href="mailto:alvaro.quiroz@alum.udep.edu.pe">alvaro.quiroz@alum.udep.edu.pe</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 redUni2. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- LÓGICA DEL HEADER Y AUTENTICACIÓN ---
+        
+        function logout() {
+            localStorage.removeItem('currentUserEmail');
+            localStorage.removeItem('currentUserName');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('r2_current_user');
+            window.location.href = 'index.html';
+        }
+        
+        const userEmail = localStorage.getItem('currentUserEmail');
+        const userName = localStorage.getItem('currentUserName');
+        let userRole = localStorage.getItem('userRole');
+
+        if (!userEmail || !userRole) {
+            if (window.location.pathname.includes('bibliotecas-academicas.html') || window.location.pathname.includes('seleccion-carrera.html')) {
+                 alert('Sesión no iniciada. Redirigiendo al login...');
+                 window.location.href = 'index.html';
+            }
+        }
+
+        let userRoleText;
+        const isAdmin = userRole === 'admin';
+        if (isAdmin) {
+            userRoleText = 'Administrador';
+        } else if (userRole === 'asesor') {
+            userRoleText = 'Asesor';
+        } else {
+            userRoleText = 'Alumno';
+        }
+
+        const userNameElement = document.getElementById('user-name');
+        const userRoleElement = document.getElementById('user-role');
+        const adminButton = document.getElementById('admin-button');
+        const profilePic = document.getElementById('profile-pic');
+        
+        if (userNameElement) userNameElement.textContent = userName;
+        if (userRoleElement) userRoleElement.textContent = userRoleText;
+        if (profilePic) profilePic.src = `https://i.pravatar.cc/150?u=${userEmail}`;
+
+        if (isAdmin) {
+            if(adminButton) adminButton.classList.remove('hidden');
+        }
+
+        // --- FUNCIÓN PARA MOSTRAR NOTIFICACIONES (TOASTS) ---
+        function showToast(message, icon = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            
+            let iconHtml = '';
+            if(icon === 'info') iconHtml = '<i class="fas fa-info-circle"></i>';
+            if(icon === 'lock') iconHtml = '<i class="fas fa-lock"></i>';
+
+            toast.innerHTML = `${iconHtml}<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            void toast.offsetWidth;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }, 3000);
+        }
+
+        // --- LÓGICA DE LAS TARJETAS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const careers = [
+                // --- CARRERA ACTIVA (URL ACTUALIZADA) ---
+                { 
+                    name: 'Ingeniería Industrial y de Sistemas', 
+                    active: true,
+                    // CAMBIO DE ENLACE SOLICITADO:
+                    url: 'bibliotecaingenieriaindustrialydesistemas.html', 
+                    imageUrl: 'https://images.unsplash.com/photo-1581092334633-2a037803b392?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8MTF8fGVuZ2luZWVyaW5nfGVufDB8fHx8MTY3ODQ1NjU0OA&ixlib=rb-4.0.3&q=80&w=800' 
+                },
+                // --- CARRERAS INACTIVAS ---
+                { name: 'Administración de empresas', active: false, imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c7da?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8N3x8YnVzaW5lc3MlMjB0ZWFtfGVufDB8fHx8MTY3ODQ1NjM4MA&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Administración y Marketing', active: false, imageUrl: 'https://images.unsplash.com/photo-1557862921-37829c790f19?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8MTF8fG1hcmtldGluZ3xlbnwwfHx8MTY3ODQ1NjM4OW&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Administración y Negocios Internacionales', active: false, imageUrl: 'https://images.unsplash.com/photo-1568224343134-013b53f638f2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8NHx8aW50ZXJuYXRpb25hbCUyMGJ1c2luZXNzfGVufDB8fHx8MTY3ODQ1NjQxNw&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Derecho', active: false, imageUrl: 'https://images.unsplash.com/photo-1589994965851-a8f483c5229c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8NVx8bGF3fGVufDB8fHx8MTY3ODQ1NjQ0Mw&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Economía', active: false, imageUrl: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8M3x8c3RvY2slMjBtYXJrZXR8ZW58MHx8fHwxNjc4NDU2NDYy&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Economía Financiera', active: false, imageUrl: 'https://images.unsplash.com/photo-1665686306574-1ace09918530?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8MTB8fGZpbmFuY2V8ZW58MHx8fHwxNjc4NDU2NDgw&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Economía y Relaciones Internacionales', active: false, imageUrl: 'https://images.unsplash.com/photo-1543286386-713bdd548da4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8Nnx8Z2xvYmFsJTIwZWNvbm9teXxlbnwwfHx8fDE2Nzg0NTY1MDI&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Historia y Gestión Cultural', active: false, imageUrl: 'https://images.unsplash.com/photo-1569936844353-0b7314a5b98a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8M3x8bXVzZXVtfGVufDB8fHx8MTY3ODQ1NjUyNQ&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Medicina Humana', active: false, imageUrl: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8Mnx8bWVkaWNpbmV8ZW58MHx8fHwxNjc4NDU2NTY5&ixlib=rb-4.0.3&q=80&w=800' },
+                { name: 'Psicología', active: false, imageUrl: 'https://images.unsplash.com/photo-1579751381982-c04996b34695?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwzNTc5fDB8MXxzZWFyY2h8MTF8fHBzeWNob2xvZ3l8ZW58MHx8fHwxNjc4NDU2NTkz&ixlib=rb-4.0.3&q=80&w=800' }
+            ];
+
+            const container = document.getElementById('careers-grid-container');
+
+            careers.forEach(career => {
+                if (career.active) {
+                    // CARRERA ACTIVA
+                    const linkWrapper = document.createElement('a');
+                    linkWrapper.href = career.url;
+                    linkWrapper.className = 'career-card active-card-wrapper';
+                    linkWrapper.style.backgroundImage = `url('${career.imageUrl}')`;
+
+                    const badgeHtml = `<div class="badge-available">Disponible Ahora</div>`;
+                    const actionHtml = `
+                        <div class="card-action">
+                            <span>Ver recursos</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                    `;
+
+                    linkWrapper.innerHTML = `
+                        <div class="card-content">
+                            ${badgeHtml}
+                            <h3>${career.name}</h3>
+                            ${actionHtml}
+                        </div>
+                    `;
+                    container.appendChild(linkWrapper);
+
+                } else {
+                    // CARRERA INACTIVA
+                    const card = document.createElement('div');
+                    card.className = 'career-card disabled';
+                    card.style.backgroundImage = `url('${career.imageUrl}')`;
+
+                    const badgeHtml = `<div class="badge-coming-soon">Próximamente</div>`;
+                    const actionHtml = `
+                        <div class="card-action">
+                            <span>Bloqueado</span>
+                            <i class="fas fa-lock"></i>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        showToast(`La biblioteca de <strong>${career.name}</strong> estará disponible próximamente.`, 'lock');
+                    });
+
+                    card.innerHTML = `
+                        <div class="card-content">
+                            ${badgeHtml}
+                            <h3>${career.name}</h3>
+                            ${actionHtml}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+        });
+
+        // --- LÓGICA DEL MENÚ DE HAMBURGUESA ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    menuToggle.classList.toggle('active');
+                    navMenu.classList.toggle('active');
+                });
+                
+                document.addEventListener('click', (event) => {
+                    if (!navMenu.contains(event.target) && !menuToggle.contains(event.target)) {
+                        menuToggle.classList.remove('active');
+                        navMenu.classList.remove('active');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

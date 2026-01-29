@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>RedUni2 — Biblioteca IIS</title>
+
+<link crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" referrerpolicy="no-referrer" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* --- ESTILOS ORIGINALES --- */
+:root {
+  --primary-color: #003366; --secondary-color: #5d78ff; --accent-color: #ffc107;
+  --success-color: #28a745; --danger-color: #dc3545; --text-dark: #2c3e50;
+  --bg-light: #f4f7f6; --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  --bg: #eff6ff; --radius: 12px; --gap:16px;
+}
+body { height:100%; margin:0; font-family:Poppins, Inter, sans-serif; color:#0f1724; background:var(--bg); }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; background: linear-gradient(90deg, #003366 0%, #1e4a81 100%); color: #ecf0e1; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; position: sticky; top: 0; z-index: 50; }
+.profile-pic { width: 50px; height: 50px; border-radius: 50%; margin-right: 1.2rem; border: 3px solid #ffc107; object-fit: cover; }
+.user-info { display: flex; flex-direction: column; }
+.intro { padding: 4rem 1rem; text-align: center; }
+.ciclo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; padding: 2rem; }
+.ciclo-card { background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); overflow: hidden; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+.card-image-container { height: 200px; overflow: hidden; }
+.card-image-container img { width: 100%; height: 100%; object-fit: cover; }
+.card-content { padding: 1.5rem; flex-grow: 1; }
+.status-badge { display: inline-block; padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.9rem; font-weight: 600; text-transform: uppercase; }
+.status-badge.inactive { background-color: #ffcdd2; color: #b71c1c; }
+.status-badge.active { background-color: #c8e6c9; color: #1b5e20; }
+.card-actions { padding: 1rem 1.5rem; border-top: 1px solid #eee; display: flex; justify-content: flex-end; }
+.btn { padding: 0.8rem 1.5rem; border-radius: 30px; border: none; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn-select { background: linear-gradient(90deg, #42a5f5, #1976d2); color: white; }
+.btn-active { background: linear-gradient(90deg, #66bb6a, #43a047); color: white; }
+.timer { font-size: 0.9rem; font-weight: 600; color: #1a1a1a; text-align: center; margin-top: 10px; }
+.footer { background-color: #003366; color: #ffffff; padding: 40px 20px; margin-top: auto; }
+.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+.modal { position:fixed; left:0; top:0; width:100%; height:100%; display:none; justify-content:center; align-items:center; background:rgba(2,6,23,0.45); z-index:9999; }
+.modal-content { background: white; padding: 2.5rem; border-radius: 20px; max-width: 500px; width: 90%; position: relative; }
+.loading-overlay { position:absolute; inset:0; background:rgba(255,255,255,0.9); display:none; justify-content:center; align-items:center; flex-direction:column; z-index:10; border-radius:20px; }
+</style>
+</head>
+
+<body id="iis_2024">
+<div class="main">
+    <header class="header">
+        <div style="display:flex; align-items:center;">
+            <img src="https://i.pravatar.cc/150" class="profile-pic">
+            <div class="user-info">
+                <span>¡Hola, <span id="user-name"></span>!</span>
+                <span id="user-role">Alumno</span>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="universidad.html" class="btn" style="background:#eee; color:#333;">Volver</a>
+            <button onclick="logout()" class="btn" style="background:var(--danger-color); color:white;">Salir</button>
+        </div>
+    </header>
+
+    <section class="intro">
+        <h1>Biblioteca de Ingeniería Industrial y de Sistemas</h1>
+        <p>Malla Curricular 2024 - 2028. Selecciona un ciclo para ver el material.</p>
+    </section>
+
+    <div class="ciclo-grid" id="ciclosGrid"></div>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-column"><h3>UDEP</h3><ul><li>SIGA</li><li>Canvas</li></ul></div>
+            <div class="footer-column"><h3>Contacto</h3><ul><li>alvaro.quiroz@alum.udep.edu.pe</li></ul></div>
+        </div>
+    </footer>
+</div>
+
+<!-- Modal Simplificado (Solo Activación) -->
+<div class="modal" id="modal">
+    <!-- Overlay de carga (Simulación) -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <i class="fas fa-spinner fa-spin" style="font-size:2rem; color:var(--primary-color); margin-bottom:10px;"></i>
+        <p style="font-weight:600; color:var(--primary-color);">Procesando...</p>
+    </div>
+
+    <div class="modal-content">
+        <span style="position:absolute; top:10px; right:20px; cursor:pointer; font-size:2rem; z-index:20;" onclick="closeModal()">&times;</span>
+        <h3 id="modalTitle">Activar Acceso</h3>
+        <form id="uploadForm">
+            <div style="margin-bottom:15px;">
+                <label style="display:block; font-weight:600;">Vas a activar el acceso al <span id="modalCicloLabel"></span>.</label>
+                <div style="background:#f0f7ff; padding:10px; border-radius:8px; margin-bottom:15px; border:1px dashed #003366;">
+                    <small style="color:#003366;">Se habilitará el visor de contenido completo (PDFs, PPTs, Exámenes).</small>
+                </div>
+            </div>
+            
+            <!-- Campos ocultos o eliminados ya no son necesarios para Drive -->
+            <div style="display:none;">
+                <input type="text" id="selectCurso">
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="closeModal()" class="btn">Cancelar</button>
+                <button type="submit" class="btn btn-select">Activar Ahora</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    /* MALLA CURRICULAR */
+    const MALLA = {
+        "1": ["Geometría analítica y vectorial", "Álgebra lineal", "Introducción a la Representación Gráfica", "Cálculo Elemental", "Orientación universitaria"],
+        "2": ["Física General 1", "Programación Básica", "Química General", "Cálculo de una Variable", "Comunicación Verbal 1"],
+        "3": ["Física General 2", "Mecánica Racional", "Introducción a la Ingeniería Industrial y de Sistemas", "Cálculo Multivariable", "Comunicación Verbal 2"],
+        "4": ["Sistemas Termodinámicos", "Algorítmica", "Estadística y Probabilidad", "Métodos de Optimización en Ingeniería Industrial", "Historia y Cultura", "Gestión Empresarial"],
+        "5": ["Tecnología Eléctrica", "Diseño y Mejora de Procesos", "Modelización Estadística", "Métodos Probabilísticos para la Investigación de Operaciones", "Antropología Filosófica", "Costos"],
+        "6": ["Gestión Ambiental y Energías Renovables", "Planeamiento de Operaciones", "Estadística Industrial", "Base de Datos", "Realidad, Conocimiento y Trascendencia"],
+        "7": ["Electrotecnia Aplicada y Automatización", "Gestión de la Cadena de Suministro", "Economía y Finanzas", "Análisis y Diseño de Sistemas", "Introducción a la Teología"],
+        "8": ["Tecnología de Fabricación", "Sistemas Integrados de Gestión", "Emprendimiento y Agilidad Empresarial", "Ingeniería de Datos", "Teología y Vida Cristiana"],
+        "9": ["Operaciones y Procesos Industriales", "Ética y Dirección de Personas", "Doctrina Social de la Iglesia"],
+        "10": ["Dirección de Proyectos", "Dirección de Tecnologías de Información"],
+        "electivos": ["Electivo 1", "Electivo 2", "Electivo 3", "Electivo 4", "Mención: Logística", "Mención: Operaciones"]
+    };
+
+    const userName = localStorage.getItem('currentUserName') || "Usuario";
+    const pageId = "iis_2024";
+    // Nota: Ya no usamos STORAGE_KEY para guardar archivos subidos, 
+    // pero el visor (ciclosiis.html) sí lee los archivos que ya están precargados en su código.
+    
+    let cicloActual = null;
+
+    function renderGrid() {
+        const grid = document.getElementById('ciclosGrid');
+        grid.innerHTML = '';
+        for(let i=1; i<=11; i++) {
+            const isElectivo = i === 11;
+            const idx = isElectivo ? "electivos" : i;
+            const title = isElectivo ? "Cursos Electivos" : `Ciclo ${i}`;
+            grid.innerHTML += `
+                <div class="ciclo-card inactive" id="card-${idx}" data-index="${idx}">
+                    <div class="card-image-container"><img src="https://picsum.photos/400/250?sig=${i}"></div>
+                    <div class="card-content">
+                        <h2>${title}</h2>
+                        <span class="status-badge inactive">Inactivo</span>
+                    </div>
+                    <div class="card-actions"><button class="btn btn-select" onclick="openModal('${idx}')">Seleccionar</button></div>
+                </div>`;
+        }
+    }
+
+    function openModal(idx) {
+        cicloActual = idx;
+        const title = idx === "electivos" ? "Cursos Electivos" : "Ciclo " + idx;
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalCicloLabel').textContent = title;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() { 
+        document.getElementById('modal').style.display = 'none'; 
+        document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+    // --- NUEVA LÓGICA DE ACTIVACIÓN FICTICIA ---
+    document.getElementById('uploadForm').onsubmit = async (e) => {
+        e.preventDefault();
+        
+        // Mostrar overlay de carga (Simulación)
+        document.getElementById('loadingOverlay').style.display = 'flex';
+
+        // Simulamos un retraso de red de 1.5 segundos para que parezca que está trabajando
+        setTimeout(() => {
+            // 1. Activar el ciclo guardando el temporizador en LocalStorage
+            // Esto hace que la tarjeta se ponga verde y dure 5 minutos
+            const endTime = Date.now() + (5 * 60 * 1000); 
+            localStorage.setItem(`timer_${pageId}_${cicloActual}_${userName}`, endTime);
+            
+            // 2. Redirigir directamente a la página de contenido
+            closeModal();
+            window.location.href = `ciclosiis.html?ciclo=${cicloActual}`;
+            
+        }, 1500);
+    };
+
+    function init() {
+        renderGrid();
+        document.getElementById('user-name').textContent = userName;
+        document.querySelectorAll('.ciclo-card').forEach(card => {
+            const idx = card.dataset.index;
+            const saved = localStorage.getItem(`timer_${pageId}_${idx}_${userName}`);
+            
+            // Si ya está activo (tiene tiempo), actualizamos la UI
+            if (saved && parseInt(saved) > Date.now()) {
+                card.classList.replace('inactive', 'active');
+                card.querySelector('.status-badge').className = 'status-badge active';
+                card.querySelector('.status-badge').textContent = 'Activo';
+                // Cambiar botón por enlace directo
+                card.querySelector('.card-actions').innerHTML = `<a href="ciclosiis.html?ciclo=${idx}" class="btn btn-active">Ver Material</a>`;
+                
+                const timerDiv = document.createElement('div');
+                timerDiv.className = 'timer';
+                card.querySelector('.card-content').appendChild(timerDiv);
+                
+                // Temporizador regresivo
+                setInterval(() => {
+                    const rem = parseInt(saved) - Date.now();
+                    if(rem <= 0) location.reload(); // Recargar al expirar
+                    timerDiv.textContent = `Expira en: ${Math.floor(rem/1000)}s`;
+                }, 1000);
+            }
+        });
+    }
+    init();
+</script>
+</body>
+</html>

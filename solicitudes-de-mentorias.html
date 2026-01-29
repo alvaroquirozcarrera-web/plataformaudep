@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Mentoría - UDEP</title>
+    
+    <!-- Fuentes e Iconos -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <style>
+        /* --- VARIABLES Y RESET --- */
+        :root {
+            --primary-color: #003366;
+            --secondary-color: #5d78ff;
+            --accent-color: #ffc107;
+            --success-color: #25D366; /* WhatsApp Green */
+            --danger-color: #ff4757;
+            --warning-color: #ffa502;
+            --text-dark: #2c3e50;
+            --text-light: #ecf0e1;
+            --bg-light: #f8fbff;
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --bg-dark-gradient: linear-gradient(135deg, #0a1128 0%, #1a4d80 100%);
+            --card-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+            --button-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            background: var(--bg-dark-gradient);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden; /* Previene scroll horizontal del body */
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- HEADER --- */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.2rem 2.5rem;
+            background: linear-gradient(90deg, #003366 0%, #1e4a81 100%);
+            color: #ecf0e1;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header-left { display: flex; align-items: center; }
+        .profile-pic {
+            width: 45px; height: 45px; border-radius: 50%; margin-right: 1rem;
+            border: 2px solid var(--accent-color); object-fit: cover;
+        }
+        .user-info { display: flex; flex-direction: column; }
+        .user-info span:first-child { font-weight: 700; font-size: 1.05em; color: white; }
+        .user-info span:last-child { font-size: 0.8em; color: #d0d7e3; margin-top: 2px; }
+        .header-right { display: flex; gap: 1rem; position: relative; }
+
+        /* Menú Hamburguesa */
+        .menu-toggle { width: 35px; height: 35px; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 110; }
+        .hamburger { width: 25px; height: 2px; background-color: white; position: relative; transition: all 0.3s ease; }
+        .hamburger::before, .hamburger::after { content: ''; position: absolute; width: 25px; height: 2px; background-color: white; transition: all 0.3s ease; }
+        .hamburger::before { transform: translateY(-8px); }
+        .hamburger::after { transform: translateY(8px); }
+        .menu-toggle.active .hamburger { background-color: transparent; }
+        .menu-toggle.active .hamburger::before { transform: rotate(45deg); }
+        .menu-toggle.active .hamburger::after { transform: rotate(-45deg); }
+
+        .nav-menu {
+            position: absolute; top: calc(100% + 10px); right: 0; width: 220px;
+            background-color: #0f2a4d; border-radius: 12px; padding: 0.8rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column;
+            gap: 0.5rem; opacity: 0; visibility: hidden; transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease; z-index: 105;
+        }
+        .nav-menu.active { opacity: 1; visibility: visible; transform: translateY(0); }
+
+        .nav-menu .button {
+            padding: 0.7rem 1rem; border-radius: 8px; border: none; cursor: pointer;
+            font-weight: 600; text-decoration: none; transition: all 0.3s ease;
+            text-align: left; box-shadow: none; background: transparent; color: #e0e6f0;
+            display: flex; align-items: center; gap: 0.8rem; width: 100%; font-size: 0.9em;
+        }
+        .nav-menu .button:hover { background-color: var(--secondary-color); color: white; }
+        .nav-menu .logout-button:hover { background-color: var(--danger-color); color: white; }
+
+        .button {
+            padding: 0.6rem 1.5rem; border-radius: 25px; border: none; cursor: pointer;
+            font-weight: 600; text-decoration: none; transition: all 0.3s ease;
+            text-align: center; box-shadow: var(--button-shadow); font-size: 0.9em;
+            display: inline-flex; align-items: center; gap: 0.5rem; justify-content: center;
+        }
+        .button:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2); }
+
+        /* --- CONTENIDO PRINCIPAL (CENTRADO Y CONFINADO) --- */
+        .main-content {
+            max-width: 1200px; margin: 2rem auto; padding: 2.5rem;
+            text-align: center;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: var(--card-shadow);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            flex-grow: 1; position: relative; z-index: 10;
+            width: 94%; box-sizing: border-box;
+            /* Importante para evitar desbordamiento */
+            overflow: hidden; 
+        }
+        .main-title { font-size: 2.5em; color: var(--primary-color); margin-bottom: 0.5rem; font-weight: 700; letter-spacing: -0.5px; }
+        .main-description { font-size: 1.05em; color: #555; max-width: 700px; margin: 0 auto 1.5rem; }
+
+        .publish-main-button {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #4a66db 100%);
+            color: white; font-size: 1em; padding: 0.8rem 2.5rem; margin-bottom: 2rem; border-radius: 30px;
+            box-shadow: 0 6px 20px rgba(93, 120, 255, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        /* Buscador */
+        .search-container { display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; width: 100%; box-sizing: border-box; }
+        .search-container input, .search-container select {
+            padding: 0.7rem 1.2rem; border-radius: 12px; border: 1px solid #cbd5e0;
+            font-size: 0.9em; width: 220px; background: white; transition: 0.3s;
+        }
+
+        /* Tabs */
+        .tabs-container { display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; }
+        .tab-btn {
+            padding: 0.6rem 2rem; border-radius: 30px; border: 2px solid transparent;
+            background: #eef2ff; color: var(--secondary-color); font-weight: 700;
+            cursor: pointer; transition: all 0.3s ease; font-size: 0.95em;
+        }
+        .tab-btn.active {
+            background: var(--primary-color); color: white; border-color: var(--accent-color);
+            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.2);
+        }
+
+        /* --- POSTS GRID (3 COLUMNAS ESTRICTAS) --- */
+        .posts-grid {
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); /* 3 columnas fijas */
+            gap: 1.5rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .post {
+            background-color: #ffffff; border-radius: 16px; padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05); transition: all 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.04); position: relative;
+            display: flex; flex-direction: column; height: 100%;
+            box-sizing: border-box; /* Clave para que no se salga */
+        }
+        .post:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1); border-color: var(--secondary-color); }
+        
+        .post-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .post-author { font-weight: 700; color: var(--primary-color); font-size: 0.95em; display: flex; align-items: center; gap: 5px;}
+        .post-author i { font-size: 1.1em; color: var(--secondary-color); }
+        .post-cycle { background: #f1f3f5; color: #555; padding: 4px 12px; border-radius: 20px; font-size: 0.75em; font-weight: 600; }
+        
+        .post h4 { color: var(--text-dark); font-size: 1.15em; margin: 0 0 0.8rem; font-weight: 700; line-height: 1.3; word-wrap: break-word;}
+        .post p { color: #666; font-size: 0.9em; margin-bottom: 1rem; line-height: 1.5; flex-grow: 1; }
+        
+        /* Timer Styles */
+        .post-timer {
+            font-size: 0.8em; margin-bottom: 1rem; padding: 6px 12px; border-radius: 8px;
+            font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px;
+            background: #f0f0f0; color: #555; transition: all 0.3s ease;
+        }
+        .post-timer.warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .post-timer.danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; animation: pulse 1s infinite; }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        /* Botones Estéticos */
+        .post-actions { margin-top: auto; display: flex; gap: 0.6rem; justify-content: center; padding-top: 1rem; border-top: 1px solid #f0f0f0; }
+        
+        .btn-action { 
+            border: none; border-radius: 20px; padding: 0.4rem 1rem; font-size: 0.8em; font-weight: 600; 
+            cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.3s ease; 
+            color: white; box-shadow: 0 3px 6px rgba(0,0,0,0.15); text-decoration: none;
+        }
+        .btn-action:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        
+        .btn-contact { background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); }
+        .btn-edit { background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%); color: #333; }
+        .btn-delete { background: linear-gradient(135deg, #ff4757 0%, #c0392b 100%); }
+
+        /* --- MODALS --- */
+        .modal {
+            display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(10, 17, 40, 0.8); backdrop-filter: blur(6px);
+            justify-content: center; align-items: center; padding: 20px; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal.show { opacity: 1; }
+
+        .modal-content {
+            background-color: #ffffff; padding: 2rem; border-radius: 24px;
+            width: 100%; max-width: 500px;
+            position: relative; text-align: center; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+            transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-sizing: border-box;
+        }
+        .modal.show .modal-content { transform: scale(1); }
+
+        .modal-buttons { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .modal-button {
+            padding: 0.8rem 1.5rem; border: 2px solid var(--secondary-color); background: #eef2ff;
+            color: var(--secondary-color); border-radius: 12px; cursor: pointer; font-weight: 600;
+            transition: 0.2s; flex: 1;
+        }
+        .modal-button:hover { background: var(--secondary-color); color: white; }
+
+        #publish-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        #publish-form label { font-weight: 600; color: #4a5568; font-size: 0.85em; margin-bottom: 2px;}
+        #publish-form input, #publish-form textarea, #publish-form select {
+            width: 100%; padding: 0.7rem 1rem; border: 1px solid #cbd5e0; border-radius: 10px;
+            background: #f9fbfe; box-sizing: border-box; font-size: 0.95em;
+        }
+        #publish-form button[type="submit"] {
+            margin-top: 0.5rem; padding: 0.8rem; background: linear-gradient(135deg, var(--secondary-color) 0%, #4a66db 100%);
+            color: white; border: none; border-radius: 30px; cursor: pointer; font-weight: 600; font-size: 1em;
+        }
+
+        .close-button {
+            position: absolute; top: 10px; right: 10px; font-size: 1.8em; color: #a0aec0;
+            cursor: pointer; line-height: 1; background: #f7fafc; border-radius: 50%;
+            width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; z-index: 20; transition: 0.2s;
+        }
+        .close-button:hover { color: var(--danger-color); background: #fed7d7; transform: rotate(90deg); }
+
+        /* --- CHATBOT --- */
+        .chat-avatar {
+            position: fixed; bottom: 25px; right: 25px; width: 60px; height: 60px;
+            border-radius: 50%; background: linear-gradient(45deg, var(--secondary-color) 0%, #4a66db 100%);
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(93, 120, 255, 0.4); z-index: 90; transition: transform 0.3s ease;
+        }
+        .chat-avatar:hover { transform: scale(1.05); }
+        .chat-avatar img { width: 35px; height: 35px; filter: brightness(0) invert(1); }
+        
+        .chat-panel {
+            position: fixed; bottom: 90px; right: 25px; width: 320px; height: 60vh; 
+            background-color: #ffffff; border-radius: 20px; border: 4px solid #1c1c1e;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3); z-index: 95;
+            opacity: 0; transform: translateY(20px) scale(0.95);
+            transition: opacity 0.3s ease, transform 0.3s ease; visibility: hidden;
+        }
+        .chat-panel.active { opacity: 1; transform: translateY(0) scale(1); visibility: visible; }
+
+        .chat-header { background: linear-gradient(135deg, #0a1128 0%, #153b66 100%); padding: 12px 15px; display: flex; align-items: center; gap: 10px; color: #fff; }
+        .chat-header .title { font-weight: 700; font-size: 1em; }
+        
+        .chat-body { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f4f7f9; }
+        .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; line-height: 1.4; font-size: 0.9rem; }
+        .msg.user { align-self: flex-end; background: var(--secondary-color); color: #fff; border-bottom-right-radius: 4px; }
+        .msg.bot { align-self: flex-start; background: #ffffff; color: var(--text-dark); border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; }
+
+        .quick-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .quick-reply-btn { background: #eef2ff; color: var(--secondary-color); border: 1px solid var(--secondary-color); padding: 5px 12px; border-radius: 12px; cursor: pointer; font-size: 0.75rem; font-weight: 600; transition: 0.2s; }
+        .quick-reply-btn:hover { background: var(--secondary-color); color: white; }
+
+        .chat-footer { display: flex; padding: 10px; gap: 8px; align-items: center; background-color: #ffffff; border-top: 1px solid #e5e7eb; }
+        .chat-footer input { flex: 1; padding: 8px 14px; border-radius: 20px; border: 1px solid #d1d5db; background-color: #f9fafb; font-size: 0.9rem; }
+        .chat-footer button { padding: 8px; width: 35px; height: 35px; border-radius: 50%; border: none; background: var(--secondary-color); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        /* --- FOOTER --- */
+        .footer { background-color: var(--primary-color); color: var(--text-light); padding: 40px 20px; margin-top: auto; border-top: 4px solid var(--accent-color); }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; max-width: 1200px; margin: 0 auto; }
+        .footer-column h3 { font-size: 1.1rem; font-weight: 700; color: var(--accent-color); margin-bottom: 20px; }
+        .footer-column ul { list-style: none; padding: 0; margin: 0; }
+        .footer-column ul li { margin-bottom: 12px; }
+        .footer-column ul li a { color: var(--text-light); text-decoration: none; transition: color 0.2s ease; }
+        .footer-column ul li a:hover { color: var(--accent-color); }
+        .footer-bottom { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+
+        /* Toast */
+        .toast {
+            position: fixed; left: 50%; transform: translateX(-50%); bottom: 25px;
+            background: rgba(0, 51, 102, 0.95); color: #fff; padding: 12px 24px;
+            border-radius: 50px; z-index: 3000; opacity: 0; transition: opacity 0.3s;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); font-weight: 500; font-size: 0.9rem;
+        }
+        .toast.show { opacity: 1; }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 1024px) {
+            .posts-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .header { flex-direction: column; padding: 1rem; }
+            .header-right { margin-top: 10px; width: 100%; justify-content: center; }
+            .form-row { grid-template-columns: 1fr; gap: 8px; }
+            .main-content { width: 95%; padding: 1.5rem; margin: 1rem auto; }
+            .chat-panel { width: 85vw; bottom: 80px; right: 7.5vw; }
+            .tabs-container { flex-direction: column; gap: 0.5rem; }
+            .tab-btn { width: 100%; box-sizing: border-box; text-align: center; }
+            .posts-grid { grid-template-columns: 1fr; } /* Móvil 1 columna */
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <img src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/i/f3bba995-3f5f-4ec0-b186-00f176228ad2/d3d4kwp-1bcd77d7-c6cc-40dc-997a-48b7d00d6134.png/v1/fill/w_713,h_961,q_75,strp/udep_logo_by_migueltrega-d3d4kwp.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwic3ViIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl0sIm9iaiI-WyJpL2YzYmJhOTk1LTNmNWYtNGVjMC1iMTg2LTAwZjE3NjIyOGFkMi9kM2Q0a3dwLTFiY2Q3N2Q3LWM2Y2MtNDBkYy05OTdhLTQ4YjdkMDBkNjEzNC5wbmciLCJ3aWR0aCI6Ijw9NzEzIiwiaGVpZ2h0IjoiPD05NjEifV1dfQ.RFvJSpCJAF95pmGJAkkfDVn7BOipsSnhG4F2yAcm-Ro" alt="Logo UDEP" class="profile-pic" id="profile-pic">
+            <div class="user-info">
+                <span>¡Hola, <span id="user-name">Usuario</span>!</span>
+                <span><span id="user-role">Invitado</span></span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="menu-toggle" id="menu-toggle">
+                <div class="hamburger"></div>
+            </div>
+            <nav class="nav-menu" id="nav-menu">
+                <a href="reduni2.html" class="button">
+                    <i class="material-icons">dashboard</i> Tablero
+                </a>
+                <a href="universidad.html" class="button">
+                    <i class="material-icons">library_books</i> Biblioteca
+                </a>
+                <button class="button admin-button hidden" id="admin-button">
+                    <i class="material-icons">settings</i> Admin
+                </button>
+                <button class="button logout-button" onclick="logout()">
+                    <i class="material-icons">exit_to_app</i> Salir
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="main-content">
+        <h1 class="main-title">Comunidad de Mentorías</h1>
+        <p class="main-description">
+            Las publicaciones duran 3 minutos. ¡Sé rápido para conectar!
+        </p>
+        <button id="publish-button" class="button publish-main-button">
+            <i class="material-icons">add_circle</i> Publicar Solicitud
+        </button>
+
+        <!-- Buscador -->
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="🔍 Buscar curso...">
+            <select id="cycle-filter">
+                <option value="">Todos los ciclos</option>
+            </select>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="switchTab('need')">Necesito Ayuda</button>
+            <button class="tab-btn" onclick="switchTab('offer')">Ofrezco Mentoría</button>
+        </div>
+
+        <!-- Grid de Posts (Centrado y Confinado) -->
+        <div id="posts-grid" class="posts-grid">
+            <!-- Renderizado dinámico -->
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-column">
+                <h3>Nuestras Secciones</h3>
+                <ul>
+                    <li><a href="#" class="proto-link">Actividades de fin de semana</a></li>
+                    <li><a href="#" class="proto-link">Proyectos de Startup</a></li>
+                    <li><a href="#" class="proto-link">Bolsas de prácticas</a></li>
+                    <li><a href="#" class="proto-link">Chatbot Académico</a></li>
+                    <li><a href="solicitudes-de-mentorias.html">Solicitudes de Mentorías</a></li>
+                    <li><a href="universidad.html">Bibliotecas Académicas</a></li>
+                    <li><a href="#" class="proto-link">Nuestros aliados</a></li>
+                    <li><a href="#" class="proto-link">Oportunidades</a></li>
+                    <li><a href="reduni2.html">Tablero</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Enlaces UDEP</h3>
+                <ul>
+                    <li><a href="https://siga.udep.edu.pe/login.htm" target="_blank">SIGA</a></li>
+                    <li><a href="https://udep.instructure.com/" target="_blank">Canvas</a></li>
+                    <li><a href="https://www.udep.edu.pe/" target="_blank">Página web UDEP</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Redes Sociales</h3>
+                <ul>
+                    <li><a href="https://www.instagram.com/elsentimientoguinda/" target="_blank">El Sentimiento Guinda</a></li>
+                    <li><a href="https://www.instagram.com/univasudep_lima/" target="_blank">UNIVAS UDEP Lima</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Contacto</h3>
+                <ul>
+                    <li><a href="mailto:alvaro.quiroz@alum.udep.edu.pe">alvaro.quiroz@alum.udep.edu.pe</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 redUni2. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Publicación -->
+    <div id="publish-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" data-modal="publish-modal">&times;</span>
+            <h2 id="modal-title">Crear publicación</h2>
+            
+            <div id="initial-buttons" class="modal-buttons">
+                <button id="want-mentor-button" class="modal-button">👨‍🏫 Quiero Ser Mentor</button>
+                <button id="need-mentor-button" class="modal-button">🙋 Necesito un Mentor</button>
+            </div>
+            
+            <form id="publish-form" class="hidden">
+                <input type="hidden" id="postId">
+                <div class="form-row">
+                    <div>
+                        <label>Ciclo:</label>
+                        <select id="cycle-select"></select>
+                    </div>
+                    <div>
+                        <label>Curso:</label>
+                        <input type="text" id="course-input" required placeholder="Ej. Física I">
+                    </div>
+                </div>
+                <div>
+                    <label>Descripción:</label>
+                    <textarea id="description-textarea" rows="3" maxlength="200" required></textarea>
+                </div>
+                <div>
+                    <label>WhatsApp:</label>
+                    <input type="tel" id="phone-input" pattern="[0-9]{9,}" placeholder="987 654 321" required>
+                </div>
+                <button type="submit" class="button" style="width:100%;">Publicar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Admin -->
+    <div id="admin-modal" class="modal">
+        <div class="modal-content" style="max-width: 900px; text-align: left; overflow: hidden;">
+            <span class="close-button" data-modal="admin-modal">&times;</span>
+            <h2 style="text-align: center;">Panel de Administración</h2>
+            <div style="overflow-x: auto; margin-top: 1rem; max-height: 400px;">
+                <table id="admin-table" style="width: 100%; border-collapse: collapse; font-size: 0.9em;">
+                    <thead style="background:#f4f7f6; position: sticky; top: 0;">
+                        <tr><th style="padding:10px; border:1px solid #eee;">Autor</th><th style="padding:10px; border:1px solid #eee;">Curso</th><th style="padding:10px; border:1px solid #eee;">Tipo</th><th style="padding:10px; border:1px solid #eee;">Acción</th></tr>
+                    </thead>
+                    <tbody id="admin-table-body"></tbody>
+                </table>
+            </div>
+            <button id="delete-all-history-button" class="button logout-button" style="margin-top: 1rem; width: 100%;">Borrar Todo el Historial</button>
+        </div>
+    </div>
+
+    <!-- Chatbot -->
+    <div class="chat-avatar" id="chatAvatar" title="Ayuda Mentorías">
+        <img src="https://www.pngarts.com/files/4/Robot-PNG-Background-Image.png" alt="Bot"/>
+    </div>
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">
+            <img src="https://www.pngarts.com/files/4/Robot-PNG-Background-Image.png" alt="Bot" style="width:25px; height:25px; background:white; border-radius:50%; padding:2px;"/>
+            <div>
+                <div class="title">Asistente Mentorías</div>
+                <div style="font-size: 0.75em; color: #9fdd94;">● En línea</div>
+            </div>
+        </div>
+        <div class="chat-body" id="chatBody"></div>
+        <div class="chat-footer">
+            <input type="text" id="chatInput" placeholder="Escribe tu duda..."/>
+            <button id="chatSend"><i class="material-icons">send</i></button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Mensaje</div>
+
+    <script>
+        // --- CONFIGURACIÓN Y ESTADO ---
+        const EXPIRATION_TIME_MS = 3 * 60 * 1000; 
+
+        let currentUser = {
+            email: localStorage.getItem('currentUserEmail') || 'alumno@udep.pe',
+            name: localStorage.getItem('currentUserName') || 'Usuario',
+            role: localStorage.getItem('userRole') || 'alumno'
+        };
+        
+        let posts = JSON.parse(localStorage.getItem('posts')) || [];
+        
+        function cleanExpiredPosts() {
+            const now = Date.now();
+            const initialLength = posts.length;
+            posts = posts.filter(post => {
+                const postTime = new Date(post.createdAt).getTime();
+                return (now - postTime) < EXPIRATION_TIME_MS;
+            });
+
+            if (posts.length !== initialLength) {
+                localStorage.setItem('posts', JSON.stringify(posts));
+            }
+        }
+
+        let activeTab = 'need';
+
+        // Elementos DOM
+        const postsGrid = document.getElementById('posts-grid');
+        const publishModal = document.getElementById('publish-modal');
+        const publishForm = document.getElementById('publish-form');
+        const cycleSelect = document.getElementById('cycle-select');
+        const cycleFilter = document.getElementById('cycle-filter');
+        const searchInput = document.getElementById('search-input');
+
+        // --- INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            cleanExpiredPosts();
+
+            if(document.getElementById('user-name')) document.getElementById('user-name').textContent = currentUser.name;
+            if(document.getElementById('user-role')) document.getElementById('user-role').textContent = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
+            if (currentUser.role === 'admin') document.getElementById('admin-button').classList.remove('hidden');
+
+            for (let i = 1; i <= 10; i++) {
+                cycleSelect.add(new Option(`Ciclo ${i}`, i));
+                cycleFilter.add(new Option(`Ciclo ${i}`, i));
+            }
+
+            renderPosts();
+            setupChatbot();
+            setupFooterLinks();
+
+            // Intervalo para limpiar posts
+            setInterval(() => {
+                const initialLength = posts.length;
+                cleanExpiredPosts();
+                if (posts.length !== initialLength) {
+                    renderPosts();
+                    showToast("Una publicación ha expirado.");
+                }
+            }, 10000);
+
+            // Intervalo para actualizar los timmers en tiempo real (sin recargar todo el HTML)
+            setInterval(updateTimersUI, 1000);
+        });
+
+        function updateTimersUI() {
+            const now = Date.now();
+            const timerElements = document.querySelectorAll('.post-timer');
+            
+            timerElements.forEach(el => {
+                const createdAtMs = parseInt(el.dataset.time);
+                const timeLeftMs = EXPIRATION_TIME_MS - (now - createdAtMs);
+
+                if (timeLeftMs <= 0) {
+                    // Si ya expiró, se maneja en el intervalo principal de limpieza, 
+                    // pero aquí lo marcamos visualmente para evitar confusión por un segundo.
+                    return;
+                }
+
+                const minutesLeft = Math.floor(timeLeftMs / 60000);
+                const secondsLeft = Math.floor((timeLeftMs % 60000) / 1000);
+
+                // Formato del texto
+                let text = `<i class="material-icons" style="font-size:14px; margin-right:4px;">schedule</i> ${minutesLeft}m ${secondsLeft}s`;
+                let message = "";
+
+                // Lógica de colores y mensajes
+                if (timeLeftMs < 60000) { // Menos de 1 minuto
+                    el.className = 'post-timer danger';
+                    message = "Se eliminará muy pronto";
+                } else if (timeLeftMs < 120000) { // Menos de 2 minutos
+                    el.className = 'post-timer warning';
+                    message = "Se eliminará pronto";
+                } else {
+                    el.className = 'post-timer';
+                }
+
+                el.innerHTML = `${text} <span style="margin-left:6px; font-weight:400; font-size:0.9em; opacity:0.8;">(${message || 'Tiempo restante'})</span>`;
+            });
+        }
+
+        // --- LÓGICA DE TABS ---
+        window.switchTab = (tab) => {
+            activeTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            const buttons = document.querySelectorAll('.tab-btn');
+            if(tab === 'need') buttons[0].classList.add('active');
+            else buttons[1].classList.add('active');
+            renderPosts();
+        };
+
+        // --- RENDERIZADO ---
+        function renderPosts() {
+            cleanExpiredPosts();
+            postsGrid.innerHTML = '';
+            
+            const search = searchInput.value.toLowerCase();
+            const filterCycle = cycleFilter.value;
+            
+            let filteredPosts = posts.filter(post => {
+                return post.type === activeTab &&
+                       (!filterCycle || post.cycle == filterCycle) &&
+                       (!search || post.course.toLowerCase().includes(search));
+            });
+
+            filteredPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            if (filteredPosts.length === 0) {
+                postsGrid.innerHTML = `<div style="text-align:center; color:#999; grid-column: 1 / -1; padding:2rem;">No hay publicaciones activas.</div>`;
+                return;
+            }
+
+            filteredPosts.forEach(post => {
+                const isOwner = post.author === currentUser.email;
+                const isAdmin = currentUser.role === 'admin';
+                const canEdit = isOwner || isAdmin;
+
+                // Usar authorName si existe, sino el email
+                const displayName = post.authorName || post.author.split('@')[0];
+
+                const div = document.createElement('div');
+                div.className = 'post';
+                // Guardamos timestamp en data attribute para el timer
+                const createdAtMs = new Date(post.createdAt).getTime();
+                
+                let buttonsHtml = `
+                    <a href="https://wa.me/51${post.phone}" target="_blank" class="btn-action btn-contact">
+                        <i class="material-icons" style="font-size:1em;">whatsapp</i> Contactar
+                    </a>
+                `;
+
+                if (canEdit) {
+                    buttonsHtml += `
+                        <button class="btn-action btn-edit" onclick="openEditModal(${post.id})">
+                            <i class="material-icons" style="font-size:1em;">edit</i>
+                        </button>
+                        <button class="btn-action btn-delete" onclick="deletePost(${post.id})">
+                            <i class="material-icons" style="font-size:1em;">delete</i>
+                        </button>
+                    `;
+                }
+
+                div.innerHTML = `
+                    <div class="post-header">
+                        <div class="post-author">
+                            <i class="material-icons">account_circle</i> ${displayName}
+                        </div>
+                        <div class="post-cycle">Ciclo ${post.cycle}</div>
+                    </div>
+                    <h4>${post.course}</h4>
+                    <p>${post.description}</p>
+                    
+                    <!-- Timer Element -->
+                    <div class="post-timer" data-time="${createdAtMs}">
+                        <i class="material-icons" style="font-size:14px; margin-right:4px;">schedule</i> ...
+                    </div>
+
+                    <div class="post-actions">
+                        ${buttonsHtml}
+                    </div>
+                `;
+                postsGrid.appendChild(div);
+            });
+
+            // Ejecutar actualización inicial de timers
+            updateTimersUI();
+        }
+
+        // --- LÓGICA DE MODALES ---
+        document.getElementById('publish-button').addEventListener('click', () => {
+            publishModal.style.display = 'flex';
+            setTimeout(() => publishModal.classList.add('show'), 10);
+            resetModal();
+        });
+
+        document.querySelectorAll('.close-button').forEach(btn => {
+            btn.onclick = function() {
+                this.closest('.modal').classList.remove('show');
+                setTimeout(() => this.closest('.modal').style.display = 'none', 300);
+            }
+        });
+
+        document.getElementById('want-mentor-button').addEventListener('click', () => showForm('offer'));
+        document.getElementById('need-mentor-button').addEventListener('click', () => showForm('need'));
+
+        function resetModal() {
+            document.getElementById('initial-buttons').classList.remove('hidden');
+            publishForm.classList.add('hidden');
+            document.getElementById('modal-title').textContent = "Crear publicación";
+            publishForm.reset();
+            document.getElementById('postId').value = '';
+            publishForm.dataset.editing = "false";
+        }
+
+        function showForm(type) {
+            document.getElementById('initial-buttons').classList.add('hidden');
+            publishForm.classList.remove('hidden');
+            publishForm.dataset.type = type;
+            if(publishForm.dataset.editing === "false") {
+                document.getElementById('postId').value = '';
+            }
+            const title = publishForm.dataset.editing === "true" ? "Editar publicación" : (type === 'offer' ? "Ofrecer Mentoría" : "Pedir Ayuda");
+            document.getElementById('modal-title').textContent = title;
+        }
+
+        window.openEditModal = (id) => {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+
+            publishModal.style.display = 'flex';
+            setTimeout(() => publishModal.classList.add('show'), 10);
+
+            document.getElementById('initial-buttons').classList.add('hidden');
+            publishForm.classList.remove('hidden');
+
+            publishForm.dataset.editing = "true";
+            document.getElementById('modal-title').textContent = "Editar publicación";
+            
+            document.getElementById('postId').value = post.id;
+            document.getElementById('cycle-select').value = post.cycle;
+            document.getElementById('course-input').value = post.course;
+            document.getElementById('description-textarea').value = post.description;
+            document.getElementById('phone-input').value = post.phone;
+            
+            publishForm.dataset.type = post.type;
+        };
+
+        publishForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const isEditing = publishForm.dataset.editing === "true";
+            const postId = document.getElementById('postId').value;
+            
+            const formData = {
+                cycle: cycleSelect.value,
+                course: document.getElementById('course-input').value,
+                description: document.getElementById('description-textarea').value,
+                phone: document.getElementById('phone-input').value,
+                type: publishForm.dataset.type
+            };
+
+            if (isEditing && postId) {
+                const index = posts.findIndex(p => p.id == postId);
+                if (index !== -1) {
+                    posts[index] = { ...posts[index], ...formData };
+                    showToast("Publicación actualizada");
+                }
+            } else {
+                const newPost = {
+                    id: Date.now(),
+                    author: currentUser.email,
+                    authorName: currentUser.name, // Importante: Guardamos el nombre real
+                    createdAt: new Date().toISOString(),
+                    ...formData
+                };
+                posts.push(newPost);
+                showToast("Publicación creada (Dura 3 min)");
+            }
+
+            saveAndRender();
+            closeModals();
+        });
+
+        function saveAndRender() {
+            localStorage.setItem('posts', JSON.stringify(posts));
+            renderPosts();
+            if(document.getElementById('admin-table-body')) renderAdminTable();
+        }
+
+        function closeModals() {
+            publishModal.classList.remove('show');
+            setTimeout(() => publishModal.style.display = 'none', 300);
+        }
+
+        // --- BORRADO ---
+        window.deletePost = (id) => {
+            const post = posts.find(p => p.id === id);
+            const canDelete = currentUser.role === 'admin' || (post && post.author === currentUser.email);
+            
+            if (canDelete) {
+                if(confirm('¿Eliminar esta publicación?')) {
+                    posts = posts.filter(p => p.id != id);
+                    saveAndRender();
+                    showToast("Publicación eliminada");
+                }
+            } else {
+                showToast("Permisos denegados");
+            }
+        };
+
+        searchInput.addEventListener('keyup', renderPosts);
+        cycleFilter.addEventListener('change', renderPosts);
+
+        // --- CHATBOT ---
+        function setupChatbot() {
+            const chatAvatar = document.getElementById('chatAvatar');
+            const chatPanel = document.getElementById('chatPanel');
+            const chatBody = document.getElementById('chatBody');
+            const chatInput = document.getElementById('chatInput');
+            const chatSend = document.getElementById('chatSend');
+
+            const mentoriasKnowledge = [
+                {
+                    id: 'publicar',
+                    keywords: ['publicar', 'subir', 'crear', 'anuncio', 'tiempo', 'duracion'],
+                    response: "Para publicar, usa el botón azul <strong>'Publicar Solicitud'</strong>. Las publicaciones tienen una duración de <strong>3 minutos</strong> para mantener la comunidad activa."
+                },
+                {
+                    id: 'editar',
+                    keywords: ['editar', 'cambiar', 'modificar'],
+                    response: "Puedes editar <strong>solo tus propias publicaciones</strong>. Los administradores pueden editar cualquier contenido."
+                },
+                {
+                    id: 'contactar',
+                    keywords: ['contactar', 'whatsapp'],
+                    response: "Usa el botón verde de <strong>WhatsApp</strong> en cada tarjeta para contactar directamente."
+                },
+                {
+                    id: 'filtro',
+                    keywords: ['buscar', 'filtro', 'ciclo'],
+                    response: "Usa las pestañas para ver por categorías (Necesito/Ofrezco) y el buscador superior para filtrar por curso."
+                }
+            ];
+
+            const randomSuggestions = ["¿Cómo publico?", "¿Cuánto duran los posts?", "¿Puedo editar los míos?"];
+
+            chatAvatar.addEventListener('click', () => {
+                chatPanel.classList.toggle('active');
+                if(chatPanel.classList.contains('active') && chatBody.children.length === 0) {
+                    addBotMessage("¡Hola! Soy el asistente de <strong>Mentorías</strong>. ¿En qué te ayudo?");
+                }
+            });
+
+            chatSend.addEventListener('click', () => {
+                const msg = chatInput.value.trim();
+                if(!msg) return;
+                addUserMessage(msg);
+                chatInput.value = '';
+                setTimeout(() => generateBotResponse(msg.toLowerCase()), 500);
+            });
+            chatInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') chatSend.click(); });
+
+            function addUserMessage(text) {
+                const d = document.createElement('div');
+                d.className = 'msg user'; d.textContent = text;
+                chatBody.appendChild(d);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+
+            function addBotMessage(html, showOptions = false) {
+                const d = document.createElement('div');
+                d.className = 'msg bot'; d.innerHTML = html;
+                if(showOptions) {
+                    const opts = document.createElement('div');
+                    opts.className = 'quick-options';
+                    randomSuggestions.forEach(s => {
+                        const b = document.createElement('button');
+                        b.className = 'quick-reply-btn';
+                        b.textContent = s;
+                        b.onclick = () => { addUserMessage(s); generateBotResponse(s.toLowerCase()); };
+                        opts.appendChild(b);
+                    });
+                    d.appendChild(opts);
+                }
+                chatBody.appendChild(d);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+
+            function generateBotResponse(msg) {
+                const norm = msg.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                let best = null; let max = 0;
+                mentoriasKnowledge.forEach(k => {
+                    let score = 0;
+                    k.keywords.forEach(kw => {
+                        if(norm.includes(kw.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) score++;
+                    });
+                    if(score > max) { max = score; best = k; }
+                });
+                if(best && max > 0) addBotMessage(best.response);
+                else addBotMessage("No entendí. Prueba una sugerencia:", true);
+            }
+        }
+
+        // --- ADMIN Y FOOTER ---
+        document.getElementById('admin-button').addEventListener('click', () => {
+            document.getElementById('admin-modal').style.display = 'flex';
+            setTimeout(() => document.getElementById('admin-modal').classList.add('show'), 10);
+            renderAdminTable();
+        });
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+            posts.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td style="padding:8px; border:1px solid #eee;">${p.authorName || p.author.split('@')[0]}</td>
+                                <td style="padding:8px; border:1px solid #eee;">${p.course}</td>
+                                <td style="padding:8px; border:1px solid #eee;">${p.type}</td>
+                                <td style="padding:8px; border:1px solid #eee;">
+                                    <button class="delete-button" style="background:#dc3545; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;" onclick="deletePost(${p.id})">X</button>
+                                </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('delete-all-history-button').addEventListener('click', () => {
+            if(confirm("ATENCIÓN: Esto borrará todas las publicaciones. ¿Continuar?")) {
+                posts = [];
+                saveAndRender();
+                showToast("Historial eliminado");
+            }
+        });
+
+        function setupFooterLinks() {
+            document.querySelectorAll('.proto-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showToast("Funcionalidad en proceso de creación. Prototipo activo");
+                });
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // --- LOGOUT CORREGIDO ---
+        function logout() {
+            localStorage.removeItem('currentUserEmail');
+            localStorage.removeItem('currentUserName');
+            localStorage.removeItem('userRole');
+            
+            // AGREGADO: Eliminar la llave maestra del sistema de login
+            localStorage.removeItem('r2_current_user');
+            
+            window.location.href = 'index.html';
+        }
+        
+        // Menú Hamburguesa
+        const menuToggle = document.getElementById('menu-toggle');
+        const navMenu = document.getElementById('nav-menu');
+        menuToggle.onclick = () => {
+            menuToggle.classList.toggle('active');
+            navMenu.classList.toggle('active');
+        };
+    </script>
+</body>
+</html>

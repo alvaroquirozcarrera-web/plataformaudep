@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>RedUni2 — Sistema UDEP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+    :root {
+        /* Paleta UDEP */
+        --bg-gradient: linear-gradient(135deg, #002244, #003366);
+        --card-bg: #ffffff;
+        --text-primary: #1f2937;
+        --text-muted: #6b7280;
+        --border: #e2e8f0;
+        --accent: #003366;
+        --accent-hover: #002244;
+        --yape-color: #8b3ff9;
+        --success: #16a34a;
+        --warning: #f59e0b;
+        --danger: #dc2626;
+        --modal-overlay-bg: rgba(0, 0, 0, 0.8);
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background: var(--bg-gradient);
+        color: var(--text-primary);
+        line-height: 1.4;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 16px;
+    }
+
+    /* --- Utilitarios --- */
+    .hidden { display: none !important; }
+    .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-active { background: #dcfce7; color: #15803d; }
+    .badge-expired { background: #fee2e2; color: #991b1b; }
+    .badge-suspended { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+
+    /* --- Layout Compacto --- */
+    .wrap { width: 100%; max-width: 800px; }
+    .card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        padding: 24px;
+        overflow: hidden;
+        border-top: 4px solid var(--accent);
+    }
+    .main { padding: 0; }
+
+    /* --- Header Compacto --- */
+    .payment-header {
+        display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+        border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;
+    }
+    .payment-header h2 { margin: 0; font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+    .payment-header .small { margin: 0; font-size: 0.85rem; }
+
+    /* --- Payment Container Compacto --- */
+    .payment-container { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 700px) { .payment-container { grid-template-columns: 1fr; gap: 16px; } }
+    
+    .payment-methods-grid { display: grid; grid-template-columns: 1fr; gap: 16px; justify-items: center; }
+
+    .payment-method-card {
+        background: var(--card-bg); border: 1px solid var(--border);
+        border-radius: 12px; padding: 20px; text-align: center; cursor: pointer;
+        transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 12px;
+        width: 100%; max-width: 260px;
+        position: relative;
+    }
+    .payment-method-card:hover { transform: translateY(-2px); border-color: var(--yape-color); }
+    
+    /* ESTILO PARA TARJETA BLOQUEADA (PAGO PENDIENTE) */
+    .payment-method-card.locked {
+        opacity: 0.6;
+        pointer-events: none;
+        background-color: #f3f4f6;
+        cursor: not-allowed;
+        border-color: #d1d5db;
+        transform: none !important;
+    }
+    .locked-icon { position: absolute; top: 10px; right: 10px; color: var(--text-muted); font-size: 1.2rem; }
+    .locked-msg { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+
+    .payment-method-card .material-icons { font-size: 40px; color: #fff; padding: 12px; border-radius: 50%; background: var(--yape-color); }
+    .payment-method-card h4 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    .payment-method-card p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+
+    /* --- Resumen Compacto --- */
+    .order-summary { background: #f8fafc; border-radius: 12px; padding: 16px; border: 1px solid var(--border); }
+    .order-summary h3 { margin: 0 0 12px 0; font-size: 1rem; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+    .summary-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+    .summary-item.total { font-weight: 700; font-size: 1.2rem; color: var(--accent); padding-top: 12px; border-top: 2px dashed var(--border); margin-top: 8px; }
+    
+    /* --- Inputs Compactos --- */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.8rem; color: var(--text-primary); }
+    
+    input, textarea, select, .input-container input { 
+        width: 100%; padding: 10px; 
+        border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem; background: var(--card-bg); color: var(--text-primary); transition: all 0.2s; box-sizing: border-box; font-family: 'Inter', sans-serif; 
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 51, 102, 0.1); }
+
+    /* --- Buttons Compactos --- */
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 10px 16px; border-radius: 6px; border: 0; font-weight: 600; cursor: pointer;
+        transition: all 0.2s; font-size: 0.9rem; letter-spacing: 0.1px;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--accent); padding: 8px 12px; }
+    .btn-ghost:hover { background: #f1f5f9; }
+    
+    .btn-approve, .btn-suspend, .btn-reject, .btn-delete-payment { padding: 4px 8px; font-size: 0.75rem; width: auto; }
+
+    /* --- MODALES CORREGIDOS --- */
+    .payment-modal-backdrop, .modal-backdrop {
+        position: fixed; inset: 0; background-color: var(--modal-overlay-bg);
+        display: none; align-items: center; justify-content: center; z-index: 100;
+        padding: 16px;
+        backdrop-filter: blur(4px);
+    }
+    .payment-modal-backdrop.active, .modal-backdrop.active { display: flex; animation: fadeIn 0.2s ease-out; }
+    
+    .payment-modal, .modal {
+        background: var(--card-bg); border-radius: 12px; width: 100%; 
+        max-width: 400px;
+        max-height: 90vh;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        display: flex; flex-direction: column; overflow: hidden;
+        animation: slideUp 0.2s ease-out;
+    }
+    
+    .modal-header, .payment-modal-header {
+        padding: 12px 16px; border-bottom: 1px solid var(--border); background: #f8fafc; 
+        display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+    }
+    .modal-header h2, .payment-modal-header h3 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    
+    .payment-modal-body, .modal-body {
+        padding: 16px; overflow-y: auto; flex: 1; 
+    }
+    
+    .payment-modal-footer, .modal-footer {
+        padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; flex-shrink: 0; background: #fff;
+    }
+
+    /* Elementos internos del modal */
+    .qr-section { text-align: center; margin-bottom: 16px; }
+    .qr-code { width: 160px; height: 160px; margin: 8px auto; background: #fff; padding: 8px; border-radius: 8px; border: 2px solid var(--yape-color); }
+    .qr-code img { width: 100%; border-radius: 6px; }
+
+    /* --- Admin Panel Compacto --- */
+    .tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--border); background: #f9fafb; padding: 0 16px; }
+    .tab { padding: 10px 14px; border-radius: 0; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; font-size: 0.9rem; white-space: nowrap; }
+    .tab:hover { background: rgba(0,51,102,0.05); color: var(--accent); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: #f1f5f9; padding: 8px 10px; text-align: left; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    
+    .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .input-group { display: flex; gap: 6px; flex: 1; }
+    .input-group input { padding: 8px; }
+
+    /* --- Miscellaneous --- */
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: white; padding: 10px 16px; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 200; opacity: 0; transform: translateY(10px); transition: all 0.3s; font-size: 0.9rem;}
+    .toast.show { opacity: 1; transform: translateY(0); }
+    
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn 0.3s; }
+    
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; justify-content: center; }
+    .logo { width: 40px; height: 40px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.2rem; }
+    
+    .links { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 0.85rem; }
+    .link-btn { background: none; border: none; color: var(--accent); font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    .link-btn:hover { text-decoration: underline; }
+    
+    .eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--text-muted); }
+    .input-container { position: relative; }
+    
+    /* Animation */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity:1; } }
+    @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="card">
+        <div class="main">
+            
+            <!-- LOGIN SCREEN -->
+            <section id="screen-login" class="screen active">
+                <div class="brand">
+                    <div class="logo">UDEP</div>
+                    <div style="text-align:center">
+                        <h1 style="margin:0; font-size:1.4rem; color:var(--accent);">RedUni2</h1>
+                        <p class="small" style="margin:0; color:var(--text-muted);">Acceso Institucional</p>
+                    </div>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>Correo</label>
+                        <input id="loginEmail" type="email" placeholder="alumno@alum.udep.edu.pe" autocomplete="username"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Contraseña</label>
+                        <div class="input-container">
+                            <input id="loginPass" type="password" placeholder="********" autocomplete="current-password"/>
+                            <span class="material-icons eye" data-target="loginPass">visibility</span>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:16px">
+                        <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+                    </div>
+                    <div class="links">
+                        <button type="button" class="link-btn" id="btnShowRegister">Registrar</button>
+                        <button type="button" class="link-btn" id="btnShowRecover">Recuperar</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- REGISTER SCREEN -->
+            <section id="screen-register" class="screen">
+                <h2 style="margin:0 0 16px 0; text-align:center; color:var(--accent); font-size:1.3rem;">Registro</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label>Nombres</label>
+                        <input id="regName" type="text" placeholder="Nombre" />
+                    </div>
+                    <div class="form-group">
+                        <label>Apellidos</label>
+                        <input id="regLast" type="text" placeholder="Apellidos" />
+                    </div>
+                    <div class="form-group">
+                        <label>Correo</label>
+                        <input id="regEmail" type="email" placeholder="usuario@alum.udep.edu.pe" />
+                    </div>
+                    <div class="form-group">
+                        <label>Contraseña</label>
+                        <div class="input-container">
+                            <input id="regPass" type="password" placeholder="Mínimo 8 caracteres" />
+                            <span class="material-icons eye" data-target="regPass">visibility</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Palabra Clave</label>
+                        <input id="regKey" type="text" placeholder="Para recuperar cuenta" />
+                    </div>
+                    <div class="form-group" style="margin-top:16px">
+                        <button type="submit" class="btn btn-primary">Registrarse</button>
+                    </div>
+                    <div class="links">
+                        <button type="button" class="link-btn" id="btnBackToLogin">← Volver</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- RECOVER SCREEN -->
+            <section id="screen-recover" class="screen">
+                <h2 style="margin:0 0 16px 0; text-align:center; color:var(--accent); font-size:1.3rem;">Recuperar</h2>
+                <form id="recoverForm">
+                    <div class="form-group">
+                        <label>Correo</label>
+                        <input id="recEmail" type="email" placeholder="usuario@alum.udep.edu.pe" />
+                    </div>
+                    <div class="form-group">
+                        <label>Palabra Clave</label>
+                        <input id="recKey" type="text" placeholder="Palabra registrada" />
+                    </div>
+                    <div class="form-group">
+                        <label>Nueva Contraseña</label>
+                        <div class="input-container">
+                            <input id="recPass" type="password" placeholder="Nueva contraseña" />
+                            <span class="material-icons eye" data-target="recPass">visibility</span>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:16px">
+                        <button type="submit" class="btn btn-primary">Actualizar</button>
+                    </div>
+                    <div class="toolbar" style="margin-top:12px; justify-content: space-between;">
+                        <button type="button" class="link-btn" id="btnSendRecRequest" style="font-size:0.8rem;">Solicitar a Admin</button>
+                        <button type="button" class="link-btn" id="btnBackToLoginFromRec">← Volver</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- PAYMENT SCREEN -->
+            <section id="screen-payment" class="screen">
+                <div class="payment-header">
+                    <div>
+                        <h2>Pagar Suscripción</h2>
+                        <p class="small">Sesión: <strong id="paymentEmailDisplay" style="color:var(--accent)"></strong></p>
+                    </div>
+                    <div class="toolbar" style="gap:8px;">
+                        <button class="btn btn-ghost" id="btnLogoutPayment" style="color:var(--danger); border-color:var(--danger);">Cerrar Sesión</button>
+                    </div>
+                </div>
+                
+                <div class="payment-container">
+                    <div>
+                        <h3 style="margin:0 0 12px 0; text-align:center; color:var(--accent); font-size:1rem;">Método</h3>
+                        <div class="payment-methods-grid">
+                            <div class="payment-method-card" id="openYapeModal">
+                                <span class="material-icons locked-icon hidden" id="lockedIcon">lock</span>
+                                <span class="material-icons">qr_code_2</span>
+                                <h4>Yape</h4>
+                                <p id="yapeStatusText">Escanea el QR</p>
+                                <div id="lockedMessage" class="locked-msg hidden">Pago en revisión</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="order-summary">
+                        <h3>Detalle</h3>
+                        <div class="summary-item">
+                            <span>Acceso Mensual</span>
+                            <span>S/. 10.00</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span>Total</span>
+                            <span>S/. 10.00</span>
+                        </div>
+                        <div style="margin-top: 12px; padding: 10px; background: #fff; border-radius: 6px; border: 1px dashed var(--accent); font-size:0.8rem;">
+                            <p class="small" style="margin:0; text-align:center;">Acceso por <strong>30 min</strong> tras aprobación.</p>
+                        </div>
+                        <button id="btnGoToAppFromPayment" class="btn btn-primary" style="margin-top:12px; background:var(--success);" disabled>Ingresar a RedUni2</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DASHBOARD SCREEN -->
+            <section id="screen-dashboard" class="screen">
+                <div style="display:flex;justify-content:space-between;align-items:center; margin-bottom:16px;">
+                    <div>
+                        <h2 id="dashTitle" style="margin:0; font-size:1.3rem; color:var(--accent);">Panel</h2>
+                        <p class="small" id="dashEmail"></p>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-ghost" id="btnLogoutDash">Salir</button>
+                        <button class="btn btn-primary" id="btnAdminGoToApp" style="width:auto; background: var(--success);" onclick="window.location.href='reduni2.html'">Ingresar a RedUni2</button>
+                        <button class="btn" id="btnOpenAdmin" style="background:var(--accent); color:white;">Admin</button>
+                    </div>
+                </div>
+                <div style="text-align:center; padding: 20px; background: #f8fafc; border-radius:8px; border:1px solid var(--border);">
+                    <span class="material-icons" style="font-size: 36px; color:var(--success);">verified_user</span>
+                    <h3 style="font-size:1.1rem; margin-top:8px; color:var(--text-primary);">Acceso Administrativo</h3>
+                    <p class="small" style="margin:8px 0;">Gestiona los pagos en el panel de administración.</p>
+                    <button class="btn btn-primary" style="max-width:180px; font-size:0.85rem;" onclick="window.location.reload()">Recargar</button>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL YAPE -->
+<div id="yapeModal" class="payment-modal-backdrop">
+    <div class="payment-modal">
+        <div class="payment-modal-header">
+            <h3>Pagar con Yape</h3>
+            <span class="material-icons" style="cursor:pointer; font-size:1.2rem; color:var(--text-muted);" onclick="closePaymentModal('yapeModal')">close</span>
+        </div>
+        <div class="payment-modal-body">
+            <div class="qr-section">
+                <p class="small" style="font-weight:600; font-size:0.85rem;">Escanea el QR</p>
+                <div class="qr-code">
+                    <img src="https://picsum.photos/seed/yapeqrudepv4/160/160.jpg" alt="QR Yape">
+                </div>
+                <p class="small"><strong>Número:</strong> 999 888 777</p>
+            </div>
+            <form id="yapeForm">
+                <div class="form-group">
+                    <label>Celular</label>
+                    <input type="tel" id="yapePhone" placeholder="999 000 000" required>
+                </div>
+                <div class="form-group">
+                    <label>DNI</label>
+                    <input type="text" id="yapeDni" placeholder="00000000" required>
+                </div>
+            </form>
+        </div>
+        <div class="payment-modal-footer">
+            <button class="btn btn-ghost" onclick="closePaymentModal('yapeModal')" style="font-size:0.85rem;">Cancelar</button>
+            <button type="submit" class="btn btn-primary" form="yapeForm">Pagar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ADMIN -->
+<div id="adminModal" class="modal-backdrop">
+    <div class="modal" style="max-width:900px;">
+        <div class="modal-header">
+            <h2 style="font-size:1.1rem;">Administrador</h2>
+            <button class="btn btn-ghost" onclick="closeAdminModal()" style="background:transparent; padding:4px 8px;">✕</button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" data-target="admins">Admins</button>
+            <button class="tab" data-target="advisors">Asesores</button>
+            <button class="tab" data-target="delete">Eliminar</button>
+            <button class="tab" data-target="requests">Solicitudes</button>
+            <button class="tab" data-target="logs">Logs</button>
+            <button class="tab" data-target="payments">Pagos</button>
+        </div>
+
+        <div class="modal-body">
+            <div id="tab-admins" class="admin-panel">
+                <div class="toolbar">
+                    <div class="input-group">
+                        <input id="newAdminEmail" placeholder="correo@alum.udep.edu.pe" style="font-size:0.85rem;"/>
+                        <button class="btn" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnAddAdmin">Agregar</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="adminsTable"><thead><tr><th>Correo</th><th>Admin</th><th>Acción</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+
+            <div id="tab-advisors" class="admin-panel hidden">
+                <div class="toolbar">
+                    <div class="input-group">
+                        <input id="searchAdvisorEmail" placeholder="Buscar correo" style="font-size:0.85rem;"/>
+                        <button class="btn" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnSearchAdvisor">Buscar</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="advisorsTable"><thead><tr><th>Correo</th><th>Asesor</th><th>Acción</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+
+            <div id="tab-delete" class="admin-panel hidden">
+                <div class="toolbar">
+                    <div class="input-group">
+                        <input id="delEmail" placeholder="Buscar correo" style="font-size:0.85rem;"/>
+                        <button class="btn" style="width:auto; padding:8px 12px; background:var(--danger); color:white; font-size:0.85rem;" id="btnFindDelete">Eliminar</button>
+                    </div>
+                </div>
+                <div id="deleteResult"></div>
+            </div>
+
+            <div id="tab-requests" class="admin-panel hidden">
+                <div id="requestsList" style="overflow-x: auto; font-size:0.85rem;">Cargando...</div>
+            </div>
+
+            <div id="tab-logs" class="admin-panel hidden">
+                <div class="toolbar">
+                    <input id="logsMonth" type="month" style="padding:6px; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;"/>
+                    <button class="btn" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnShowLogs">Filtrar</button>
+                    <button class="btn btn-ghost" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnExportLogs">CSV</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="logsTableFull"><thead><tr><th>Correo</th><th>Fecha</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+
+            <div id="tab-payments" class="admin-panel hidden">
+                <div class="toolbar">
+                    <div class="input-group">
+                        <input id="paymentSearchEmail" placeholder="Buscar correo..." style="font-size:0.85rem;"/>
+                        <button class="btn" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnSearchPayment">Buscar</button>
+                        <button class="btn btn-ghost" style="width:auto; padding:8px 12px; font-size:0.85rem;" id="btnExportPayments">Excel</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto; border-radius:6px; border:1px solid var(--border);">
+                    <table id="paymentsTableFull">
+                        <thead>
+                            <tr>
+                                <th>Correo</th>
+                                <th>Fecha Pago</th>
+                                <th>Fecha Aprob.</th>
+                                <th>Tiempo Rest.</th>
+                                <th>Método</th>
+                                <th>Monto</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast">Notificación</div>
+
+<script>
+    /* ================= CONFIGURACIÓN ================= */
+    const ADMIN_EMAIL = 'alvaro.quiroz@alum.udep.edu.pe';
+    const STORAGE_USERS = 'r2_users_v5';
+    const STORAGE_PAYMENTS = 'r2_payments_v5';
+    const STORAGE_RECOV = 'r2_recover_v5';
+    const STORAGE_LOGS = 'r2_logs_v5';
+    const DURATION_ACCESS = 30 * 60 * 1000; // 30 min
+
+    /* ================= ESTADO ================= */
+    let currentUser = null;
+    let timerInterval = null;
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, type = 'info') {
+        const t = $('toast');
+        t.textContent = msg;
+        t.style.background = type === 'error' ? 'var(--danger)' : (type === 'success' ? 'var(--success)' : 'var(--accent)');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // Init Storage
+    if(!localStorage.getItem(STORAGE_USERS)) localStorage.setItem(STORAGE_USERS, JSON.stringify([]));
+    if(!localStorage.getItem(STORAGE_PAYMENTS)) localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify([]));
+    if(!localStorage.getItem(STORAGE_RECOV)) localStorage.setItem(STORAGE_RECOV, JSON.stringify([]));
+    if(!localStorage.getItem(STORAGE_LOGS)) localStorage.setItem(STORAGE_LOGS, JSON.stringify([]));
+
+    function getUsers() { return JSON.parse(localStorage.getItem(STORAGE_USERS)); }
+    function saveUsers(u) { localStorage.setItem(STORAGE_USERS, JSON.stringify(u)); }
+    function getPayments() { return JSON.parse(localStorage.getItem(STORAGE_PAYMENTS) || '[]'); }
+    function savePayments(p) { localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify(p)); }
+    function getRequests() { return JSON.parse(localStorage.getItem(STORAGE_RECOV) || '[]'); }
+    function saveRequests(r) { localStorage.setItem(STORAGE_RECOV, JSON.stringify(r)); }
+    function getLogs() { return JSON.parse(localStorage.getItem(STORAGE_LOGS) || '[]'); }
+    function saveLogs(l) { localStorage.setItem(STORAGE_LOGS, JSON.stringify(l)); }
+
+    function checkAccess(email) {
+        const payments = getPayments();
+        const userPayments = payments.filter(p => p.email === email).sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (userPayments.length === 0) return { hasAccess: false, status: 'none' };
+        const lastPayment = userPayments[0];
+        if (!lastPayment.approved) return { hasAccess: false, status: 'pending', paymentData: lastPayment };
+        if (lastPayment.suspended) return { hasAccess: false, status: 'suspended', paymentData: lastPayment };
+        const approvedTime = new Date(lastPayment.approvedDate).getTime();
+        const now = Date.now();
+        const timeElapsed = now - approvedTime;
+        if (timeElapsed > DURATION_ACCESS) return { hasAccess: false, status: 'expired', paymentData: lastPayment };
+        const remaining = DURATION_ACCESS - timeElapsed;
+        return { hasAccess: true, status: 'active', remaining, paymentData: lastPayment };
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        $(id).classList.add('active');
+    }
+
+    /* MEJORA CRÍTICA: Sincronización de Datos con reduni2.html */
+    function syncUserDataToDashboard(user) {
+        // Guardamos las claves que reduni2.html espera leer
+        localStorage.setItem('currentUserEmail', user.email);
+        localStorage.setItem('currentUserName', user.name);
+        
+        // Determinamos el rol para el Dashboard
+        let role = 'alumno';
+        if (user.isAdmin) role = 'admin';
+        else if (user.isAdvisor) role = 'admin'; // Los asesores también tienen acceso admin en el dashboard
+        
+        localStorage.setItem('userRole', role);
+    }
+
+    function checkLoginStatus() {
+        const storedEmail = localStorage.getItem('r2_current_user');
+        if (!storedEmail) { showScreen('screen-login'); return; }
+        const users = getUsers();
+        currentUser = users.find(u => u.email === storedEmail);
+        if (!currentUser) { localStorage.removeItem('r2_current_user'); showScreen('screen-login'); return; }
+        
+        // CASO 1: ADMINISTRADOR O ASESOR
+        if (currentUser.isAdmin || currentUser.isAdvisor) { 
+            syncUserDataToDashboard(currentUser);
+            showScreen('screen-dashboard'); 
+            updateDashInfo();
+            return; 
+        }
+        
+        // CASO 2: USUARIO ESTÁNDAR
+        const access = checkAccess(currentUser.email);
+        
+        if (access.hasAccess) {
+            // Si tiene acceso activo, sincronizar y redirigir DIRECTAMENTE a reduni2.html
+            syncUserDataToDashboard(currentUser);
+            window.location.href = 'reduni2.html';
+        } else {
+            // No tiene acceso (pending, expired, none, suspended)
+            syncUserDataToDashboard(currentUser); // Sincronizamos para que sepa quién es
+            $('paymentEmailDisplay').textContent = currentUser.email;
+            showScreen('screen-payment');
+            configurePaymentScreen(access.status);
+        }
+    }
+
+    function updateDashInfo() {
+        if(!currentUser) return;
+        $('dashEmail').textContent = currentUser.email;
+        $('dashTitle').textContent = 'Hola, ' + currentUser.name;
+        $('btnOpenAdmin').style.display = currentUser.isAdmin ? 'inline-flex' : 'none';
+        $('btnAdminGoToApp').style.display = (currentUser.isAdmin || currentUser.isAdvisor) ? 'inline-flex' : 'none';
+    }
+
+    function logout() {
+        localStorage.removeItem('r2_current_user');
+        // Limpiamos también las claves del dashboard
+        localStorage.removeItem('currentUserEmail');
+        localStorage.removeItem('currentUserName');
+        localStorage.removeItem('userRole');
+        
+        currentUser = null;
+        if(timerInterval) clearInterval(timerInterval);
+        showScreen('screen-login');
+        showToast('Sesión cerrada');
+    }
+
+    /* ================= CONFIGURACIÓN PANTALLA PAGO ================= */
+    function configurePaymentScreen(status) {
+        const yapeCard = $('openYapeModal');
+        const lockedIcon = $('lockedIcon');
+        const lockedMsg = $('#lockedMessage');
+        const yapeText = $('yapeStatusText');
+        
+        // Limpiar estados previos
+        yapeCard.classList.remove('locked');
+        lockedIcon.classList.add('hidden');
+        lockedMsg.classList.add('hidden');
+        if(timerInterval) clearInterval(timerInterval);
+
+        if (status === 'pending') {
+            // BLOQUEADO
+            yapeCard.classList.add('locked');
+            lockedIcon.classList.remove('hidden');
+            lockedMsg.classList.remove('hidden');
+            yapeText.textContent = "Procesando pago...";
+            startPollingApproval(); 
+        } else if (status === 'expired' || status === 'none' || status === 'suspended') {
+            // DESBLOQUEADO
+            yapeText.textContent = status === 'expired' ? "Tiempo vencido. Pague de nuevo." : "Escanea el QR";
+        }
+    }
+
+    /* ================= PAGOS ================= */
+    function openPaymentModal(id) { $(id).classList.add('active'); }
+    function closePaymentModal(id) { $(id).classList.remove('active'); $(id).querySelector('form').reset(); }
+
+    $('openYapeModal').addEventListener('click', () => {
+        if ($('openYapeModal').classList.contains('locked')) {
+            showToast('Ya tienes un pago en proceso.', 'error');
+            return;
+        }
+        const payments = getPayments();
+        const existing = payments.find(p => p.email === currentUser.email && !p.approved);
+        if(existing) { showToast('Ya tienes un pago registrado.', 'error'); return; }
+        openPaymentModal('yapeModal');
+    });
+
+    $('yapeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const phone = $('yapePhone').value;
+        const dni = $('yapeDni').value;
+        const payments = getPayments();
+        payments.push({ id: Date.now().toString(), email: currentUser.email, method: 'Yape', amount: 10.00, phone, dni, date: new Date().toISOString(), approved: false, approvedDate: null, suspended: false });
+        savePayments(payments);
+
+        closePaymentModal('yapeModal');
+        showToast('Pago registrado. Esperando aprobación...', 'info');
+        configurePaymentScreen('pending');
+    });
+
+    function startPollingApproval() {
+        const btnGo = $('btnGoToAppFromPayment');
+        btnGo.disabled = true;
+        btnGo.textContent = "Pagado. Esperando aprobación del admin...";
+        btnGo.style.background = "#9ca3af"; 
+
+        if(timerInterval) clearInterval(timerInterval);
+        
+        timerInterval = setInterval(() => {
+            const access = checkAccess(currentUser.email);
+            if (access.status === 'active') {
+                clearInterval(timerInterval);
+                // Sincronizar antes de redirigir
+                syncUserDataToDashboard(currentUser);
+                
+                btnGo.disabled = false;
+                btnGo.textContent = "¡Aprobado! Ingresando...";
+                btnGo.style.background = "var(--success)";
+                showToast('¡Tu pago ha sido aprobado!', 'success');
+                
+                // REDIRECCIÓN AUTOMÁTICA
+                setTimeout(() => {
+                    window.location.href = 'reduni2.html';
+                }, 1500);
+            }
+        }, 3000);
+    }
+
+    $('btnGoToAppFromPayment').addEventListener('click', () => { 
+        const access = checkAccess(currentUser.email);
+        if (access.hasAccess) {
+            syncUserDataToDashboard(currentUser);
+            window.location.href = 'reduni2.html';
+        } else {
+            showToast('Aún no está aprobado.', 'error');
+        }
+    });
+
+
+    /* ================= LOGIN & REGISTRO ================= */
+    $('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = $('loginEmail').value.toLowerCase();
+        const pass = $('loginPass').value;
+        const users = getUsers();
+        let user = users.find(u => u.email === email);
+        if (!user) { showToast('Usuario no encontrado.', 'error'); return; }
+        if (user.password === pass) {
+            if (email === ADMIN_EMAIL && !user.isAdmin) { user.isAdmin = true; user.isAdvisor = true; saveUsers(users); }
+            const logs = getLogs(); logs.push({email: user.email, when: new Date().toISOString()}); saveLogs(logs);
+            localStorage.setItem('r2_current_user', email);
+            currentUser = user;
+            checkLoginStatus();
+        } else { showToast('Contraseña incorrecta', 'error'); }
+    });
+
+    $('registerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('regName').value; const last = $('regLast').value; const email = $('regEmail').value.toLowerCase();
+        const pass = $('regPass').value; const key = $('regKey').value;
+        if(!email.endsWith('@alum.udep.edu.pe')) return showToast('Solo correos institucionales', 'error');
+        const users = getUsers();
+        if(users.find(u => u.email === email)) return showToast('El usuario ya existe', 'error');
+        const isAdmin = (email === ADMIN_EMAIL);
+        users.push({ name, last, email, password: pass, key, isAdmin: isAdmin, isAdvisor: isAdmin });
+        saveUsers(users);
+        showToast('Registro exitoso.', 'success');
+        showScreen('screen-login');
+    });
+
+    $('btnSendRecRequest').addEventListener('click', ()=>{
+        const email = $('recEmail').value.toLowerCase();
+        if(!email || !email.endsWith('@alum.udep.edu.pe')){ showToast('Correo inválido', 'error'); return; }
+        const reqs = getRequests(); reqs.push({email, when: new Date().toISOString()}); saveRequests(reqs);
+        showToast('Solicitud enviada');
+    });
+
+    $('recoverForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const email = $('recEmail').value.toLowerCase(); const key = $('recKey').value; const newPass = $('recPass').value;
+        const users = getUsers(); const user = users.find(u=>u.email===email);
+        if(!user){ showToast('Usuario no encontrado', 'error'); return; }
+        if(user.key !== key){ showToast('Palabra clave incorrecta', 'error'); return; }
+        user.password = newPass; saveUsers(users); showToast('Contraseña actualizada', 'success'); showScreen('screen-login');
+    });
+
+    $('btnShowRegister').addEventListener('click', () => showScreen('screen-register'));
+    $('btnBackToLogin').addEventListener('click', () => showScreen('screen-login'));
+    $('btnShowRecover').addEventListener('click', () => showScreen('screen-recover'));
+    $('btnBackToLoginFromRec').addEventListener('click', () => showScreen('screen-login'));
+    
+    $('btnLogoutPayment').addEventListener('click', () => logout());
+    $('btnLogoutDash').addEventListener('click', logout);
+
+    document.querySelectorAll('.eye').forEach(icon => {
+        icon.addEventListener('click', (e) => {
+            const targetId = e.target.dataset.target; const input = document.getElementById(targetId);
+            if (input.type === "password") { input.type = "text"; e.target.textContent = "visibility_off"; }
+            else { input.type = "password"; e.target.textContent = "visibility"; }
+        });
+    });
+
+
+    /* ================= ADMIN ================= */
+    function closeAdminModal() { $('adminModal').classList.remove('active'); }
+    $('btnOpenAdmin').addEventListener('click', () => {
+        $('adminModal').classList.add('active');
+        renderAdminsTable(); renderAdvisorsTable(); renderRequests(); renderLogsTable(); renderPaymentsTable();
+    });
+
+    document.querySelectorAll('.tab').forEach(t => {
+        t.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+            document.querySelectorAll('.admin-panel').forEach(x => x.classList.add('hidden'));
+            t.classList.add('active'); $(`tab-${t.dataset.target}`).classList.remove('hidden');
+            if(t.dataset.target === 'admins') renderAdminsTable();
+            else if(t.dataset.target === 'advisors') renderAdvisorsTable();
+            else if(t.dataset.target === 'requests') renderRequests();
+            else if(t.dataset.target === 'logs') renderLogsTable();
+            else if(t.dataset.target === 'payments') renderPaymentsTable();
+        });
+    });
+
+    function renderAdminsTable(){
+        const users = getUsers(); const tbody = document.querySelector('#adminsTable tbody'); tbody.innerHTML = '';
+        users.filter(u => u.isAdmin).forEach(user => {
+            const row = tbody.insertRow();
+            row.innerHTML = `<td style="font-size:0.8rem;">${user.email}</td><td><span class="badge badge-active">Sí</span></td><td><button class="btn btn-ghost" style="font-size:0.7rem; padding:4px 6px; color:var(--danger);" onclick="removeAdmin('${user.email}')">Remover</button></td>`;
+        });
+    }
+    window.removeAdmin = (email) => {
+        if(email === ADMIN_EMAIL) return showToast('No permitido', 'error');
+        const users = getUsers(); const u = users.find(x => x.email === email);
+        if(u){ u.isAdmin = false; saveUsers(users); renderAdminsTable(); showToast('Removido'); }
+    };
+    $('btnAddAdmin').addEventListener('click', () => {
+        const email = $('newAdminEmail').value.toLowerCase();
+        if(!email.endsWith('@alum.udep.edu.pe')) return showToast('Correo inválido', 'error');
+        const users = getUsers(); const u = users.find(x => x.email === email);
+        if(u){ u.isAdmin = true; saveUsers(users); renderAdminsTable(); $('newAdminEmail').value=''; showToast('Agregado'); }
+        else showToast('Usuario no existe', 'error');
+    });
+
+    function renderAdvisorsTable(filterEmail = ''){
+        const users = getUsers(); const tbody = document.querySelector('#advisorsTable tbody'); tbody.innerHTML = '';
+        const filtered = filterEmail ? users.filter(u => u.email.includes(filterEmail)) : users;
+        filtered.forEach(user => {
+            const actionBtn = user.isAdvisor ? `<button class="btn btn-suspend" style="font-size:0.7rem; padding:4px 6px;" onclick="toggleAdvisor('${user.email}')">Quitar</button>` : `<button class="btn btn-approve" style="font-size:0.7rem; padding:4px 6px;" onclick="toggleAdvisor('${user.email}')">Hacer</button>`;
+            const badge = user.isAdvisor ? '<span class="badge badge-active">Sí</span>' : '<span class="badge badge-suspended">No</span>';
+            tbody.insertRow().innerHTML = `<td style="font-size:0.8rem;">${user.email}</td><td>${badge}</td><td>${actionBtn}</td>`;
+        });
+    }
+    window.toggleAdvisor = (email) => {
+        const users = getUsers(); const u = users.find(x => x.email === email);
+        if(u){ u.isAdvisor = !u.isAdvisor; saveUsers(users); renderAdvisorsTable(); showToast('Rol actualizado'); }
+    };
+    $('btnSearchAdvisor').addEventListener('click', () => renderAdvisorsTable($('searchAdvisorEmail').value));
+
+    $('btnFindDelete').addEventListener('click', () => {
+        const email = $('delEmail').value.toLowerCase(); const div = $('deleteResult');
+        if(!email) return;
+        const users = getUsers(); const idx = users.findIndex(u => u.email === email);
+        if(idx !== -1) {
+            if(email === ADMIN_EMAIL) return div.innerHTML = '<p style="color:var(--danger); font-size:0.8rem; padding:8px;">No se puede eliminar al Super Admin.</p>';
+            div.innerHTML = `<div style="padding:10px; background:#fee2e2; border:1px solid var(--danger); border-radius:6px; margin-top:8px;"><strong style="font-size:0.85rem;">${users[idx].email}</strong><br><button class="btn btn-reject" style="margin-top:6px; width:100%; font-size:0.8rem;" onclick="confirmDeleteUser('${email}')">ELIMINAR</button></div>`;
+        } else { div.innerHTML = '<p style="color:var(--text-muted); font-size:0.8rem;">No encontrado.</p>'; }
+    });
+    window.confirmDeleteUser = (email) => {
+        let users = getUsers(); users = users.filter(u => u.email !== email); saveUsers(users); $('deleteResult').innerHTML = '<p style="color:var(--success); font-size:0.8rem;">Eliminado.</p>'; $('delEmail').value = '';
+    };
+
+    function renderRequests(){
+        const reqs = getRequests(); const div = $('requestsList');
+        if(reqs.length === 0){ div.innerHTML = '<p class="small">No hay solicitudes.</p>'; return; }
+        let html = '<table><thead><tr><th style="font-size:0.8rem;">Correo</th><th style="font-size:0.8rem;">Fecha</th><th></th></tr></thead><tbody>';
+        reqs.forEach((r, i) => { html += `<tr><td style="font-size:0.8rem;">${r.email}</td><td style="font-size:0.8rem;">${new Date(r.when).toLocaleDateString()}</td><td><button class="btn btn-ghost" style="font-size:0.7rem; padding:4px;" onclick="deleteRequest(${i})">X</button></td></tr>`; });
+        html += '</tbody></table>'; div.innerHTML = html;
+    }
+    window.deleteRequest = (idx) => {
+        const reqs = getRequests(); reqs.splice(idx, 1); saveRequests(reqs); renderRequests();
+    }
+
+    function renderLogsTable(){
+        const logs = getLogs(); const month = $('logsMonth').value; const tbody = document.querySelector('#logsTableFull tbody'); tbody.innerHTML = '';
+        const filtered = month ? logs.filter(l => l.when.startsWith(month)) : logs;
+        filtered.forEach(l => { tbody.insertRow().innerHTML = `<td style="font-size:0.8rem;">${l.email}</td><td style="font-size:0.8rem;">${new Date(l.when).toLocaleDateString()}</td>`; });
+    }
+    $('btnShowLogs').addEventListener('click', renderLogsTable);
+    $('btnExportLogs').addEventListener('click', () => {
+        const logs = getLogs();
+        const csv = "Correo,Fecha\n" + logs.map(l => `${l.email},"${new Date(l.when).toLocaleString()}"`).join("\n");
+        const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'logs_udep.csv'; a.click();
+    });
+
+    function renderPaymentsTable(){
+        const payments = getPayments().sort((a,b) => new Date(b.date) - new Date(a.date));
+        const filterText = $('paymentSearchEmail').value.toLowerCase();
+        const tbody = document.querySelector('#paymentsTableFull tbody'); tbody.innerHTML = '';
+        const now = Date.now(); const filtered = filterText ? payments.filter(p => p.email.includes(filterText)) : payments;
+
+        filtered.forEach(p => {
+            let statusBadge = ''; let actionBtns = ''; let timeDisplay = '-';
+            if (!p.approved) {
+                statusBadge = '<span class="badge badge-pending">Pendiente</span>';
+                actionBtns = `<button class="btn btn-approve" style="font-size:0.7rem; padding:4px 6px;" onclick="approvePayment('${p.id}')">Aprobar</button> <button class="btn btn-reject" style="font-size:0.7rem; padding:4px 6px;" onclick="deletePayment('${p.id}')">Rechazar</button>`;
+            } else if (p.suspended) {
+                statusBadge = '<span class="badge badge-suspended">Suspendido</span>';
+                actionBtns = `<button class="btn btn-approve" style="font-size:0.7rem; padding:4px 6px;" onclick="unsuspendPayment('${p.id}')">Reactivar</button> <button class="btn btn-reject" style="font-size:0.7rem; padding:4px 6px;" onclick="deletePayment('${p.id}')">Eliminar</button>`;
+            } else {
+                const approvedTime = new Date(p.approvedDate).getTime(); const elapsed = now - approvedTime; const isExpired = elapsed > DURATION_ACCESS;
+                if (isExpired) {
+                    statusBadge = '<span class="badge badge-expired">Expirado</span>';
+                    timeDisplay = '<span style="color:var(--danger); font-size:0.8rem; font-weight:700;">Terminado</span>';
+                    actionBtns = `<button class="btn btn-reject" style="font-size:0.7rem; padding:4px 6px;" onclick="deletePayment('${p.id}')">Eliminar</button>`;
+                } else {
+                    const remaining = DURATION_ACCESS - elapsed; const min = Math.floor(remaining / 60000); const sec = Math.floor((remaining % 60000) / 1000);
+                    timeDisplay = `<span style="color:var(--success); font-family:monospace; font-weight:700;" data-end="${approvedTime + DURATION_ACCESS}">${min}:${sec < 10 ? '0'+sec : sec}</span>`;
+                    statusBadge = '<span class="badge badge-active">Activo</span>';
+                    actionBtns = `<button class="btn btn-suspend" style="font-size:0.7rem; padding:4px 6px;" onclick="suspendPayment('${p.id}')">Suspender</button> <button class="btn btn-reject" style="font-size:0.7rem; padding:4px 6px;" onclick="deletePayment('${p.id}')">Eliminar</button>`;
+                }
+            }
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td style="font-size:0.8rem;">${p.email}</td>
+                <td style="font-size:0.8rem;">${new Date(p.date).toLocaleTimeString()}</td>
+                <td style="font-size:0.8rem;">${p.approvedDate ? new Date(p.approvedDate).toLocaleTimeString() : '-'}</td>
+                <td>${timeDisplay}</td>
+                <td style="font-size:0.8rem;">${p.method}</td>
+                <td style="font-size:0.8rem;">S/. ${p.amount}</td>
+                <td>${statusBadge}</td>
+                <td style="display:flex; gap:4px;">${actionBtns}</td>
+            `;
+        });
+    }
+
+    window.approvePayment = (id) => {
+        const payments = getPayments(); const idx = payments.findIndex(p => p.id === id);
+        if(idx !== -1) { payments[idx].approved = true; payments[idx].approvedDate = new Date().toISOString(); savePayments(payments); renderPaymentsTable(); showToast('Aprobado. 30 min iniciados.', 'success'); }
+    };
+    window.suspendPayment = (id) => {
+        if(!confirm('¿Suspender?')) return;
+        const payments = getPayments(); const idx = payments.findIndex(p => p.id === id);
+        if(idx !== -1) { payments[idx].suspended = true; savePayments(payments); renderPaymentsTable(); showToast('Suspendido.', 'warning'); }
+    };
+    window.unsuspendPayment = (id) => {
+        const payments = getPayments(); const idx = payments.findIndex(p => p.id === id);
+        if(idx !== -1) { payments[idx].suspended = false; savePayments(payments); renderPaymentsTable(); showToast('Reactivado.', 'success'); }
+    };
+    window.deletePayment = (id) => {
+        if(!confirm('¿Eliminar?')) return;
+        let payments = getPayments(); payments = payments.filter(p => p.id !== id); savePayments(payments); renderPaymentsTable(); showToast('Eliminado.', 'error');
+    };
+
+    $('btnSearchPayment').addEventListener('click', renderPaymentsTable);
+    $('btnExportPayments').addEventListener('click', () => {
+        const payments = getPayments();
+        const csv = "Correo,Fecha,Monto,Estado\n" + payments.map(p => `${p.email},"${new Date(p.date).toLocaleString()}",${p.amount},${p.approved?'Aprobado':'Pendiente'}`).join("\n");
+        const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'pagos_udep.csv'; a.click();
+    });
+
+    setInterval(() => {
+        if($('adminModal').classList.contains('active') === false) return;
+        const timers = document.querySelectorAll('[data-end]');
+        if(timers.length === 0) return;
+        let needsRender = false; const now = Date.now();
+        timers.forEach(timer => {
+            const endTime = parseInt(timer.dataset.end); const remaining = endTime - now;
+            if (remaining <= 0) { needsRender = true; }
+            else { const min = Math.floor(remaining / 60000); const sec = Math.floor((remaining % 60000) / 1000); timer.textContent = `${min}:${sec < 10 ? '0'+sec : sec}`; }
+        });
+        if (needsRender) { renderPaymentsTable(); showToast('Tiempo expirado.', 'warning'); }
+    }, 1000);
+
+    checkLoginStatus();
+</script>
+</body>
+</html>

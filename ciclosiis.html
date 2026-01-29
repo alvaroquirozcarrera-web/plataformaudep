@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de Cursos - RedUni2</title>
+    <!-- Iconos y Fuentes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #003366; /* Azul UDEP */
+            --accent: #5d78ff;
+            --bg-light: #f4f7f6;
+            --sidebar-width: 300px;
+            --text-dark: #2c3e50;
+            --border-color: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            height: 100vh;
+            display: flex;
+            overflow: hidden; /* Evitar scroll en el body, scroll en main */
+        }
+
+        /* SIDEBAR */
+        aside {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: #fff;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header a {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .sidebar-header a:hover { text-decoration: underline; }
+
+        .course-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .course-btn {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 5px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .course-btn:hover { background: #f1f5f9; }
+        
+        .course-btn.active {
+            background: #eff6ff;
+            color: var(--primary);
+            font-weight: 600;
+            border-left: 4px solid var(--primary);
+        }
+
+        /* MAIN CONTENT */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #fff;
+        }
+
+        .main-header {
+            padding: 15px 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .header-left h3 { font-size: 1.3rem; color: var(--text-dark); }
+        .header-left span { color: #64748b; font-size: 0.9rem; }
+
+        .btn-back {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+            display: none; /* Se muestra solo en modo visor */
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover { background: #f8fafc; }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            position: relative;
+        }
+
+        /* GRID DE ARCHIVOS */
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .file-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .file-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            border-color: var(--accent);
+        }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .file-icon { font-size: 2rem; }
+        .file-badge { 
+            font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; 
+            font-weight: 700; text-transform: uppercase; 
+        }
+        
+        .badge-pdf { background: #fee2e2; color: #dc2626; }
+        .badge-doc { background: #dbeafe; color: #2563eb; }
+        .badge-xls { background: #dcfce7; color: #16a34a; }
+        .badge-ppt { background: #ffedd5; color: #ea580c; }
+
+        .file-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .file-meta { font-size: 0.8rem; color: #94a3b8; margin-top: auto; }
+
+        /* EMPTY STATE */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #94a3b8;
+            text-align: center;
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; color: #cbd5e1; }
+        .empty-state h4 { color: var(--text-dark); margin-bottom: 5px; }
+
+        /* IFRAME VISOR */
+        .viewer-frame-container {
+            width: 100%;
+            height: 100%;
+            display: none; /* Oculto por defecto */
+            background: #f0f0f0; /* Fondo de carga */
+        }
+        
+        iframe { width: 100%; height: 100%; border: none; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+            aside { position: absolute; left: -300px; height: 100%; transition: 0.3s; box-shadow: 2px 0 10px rgba(0,0,0,0.1); }
+            aside.open { left: 0; }
+            .mobile-menu-toggle { display: block; margin-right: 15px; cursor: pointer; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <h2 id="cycle-title">Ciclo X</h2>
+            <a href="index.html"><i class="fa fa-arrow-left"></i> Volver a Inicio</a>
+        </div>
+        <div class="course-list" id="course-list-container">
+            <!-- Lista inyectada por JS -->
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main>
+        <div class="main-header">
+            <div class="header-left">
+                <button id="back-btn" class="btn-back" onclick="closeViewer()">
+                    <i class="fa fa-arrow-left"></i> Volver a Archivos
+                </button>
+                <h3 id="active-course-title">Selecciona un curso</h3>
+                <span id="active-course-count">0 archivos</span>
+            </div>
+        </div>
+
+        <div class="content-area" id="content-area">
+            <!-- Estado Inicial -->
+            <div class="empty-state">
+                <i class="fa fa-folder-open"></i>
+                <h4>Bienvenido al Ciclo</h4>
+                <p>Selecciona un curso de la barra lateral para ver el material disponible.</p>
+            </div>
+        </div>
+        
+        <!-- Contenedor del Visor Iframe -->
+        <div id="viewer-container" class="viewer-frame-container"></div>
+    </main>
+
+    <script>
+        /* === DATOS COMPLETOS EXTRAÍDOS DEL DOCUMENTO === */
+        // Incluye Pcs (Examenes) y Ppts (Material Académico)
+        
+        const allCoursesData = [
+            // --- CICLO 7 ---
+            {
+                id: 'c7_electro', title: 'Electrotecnia Aplicada', cycle: '7', files: [] 
+            },
+            {
+                id: 'c7_gestion', title: 'Gestión de la Cadena de Suministro', cycle: '7', files: [] 
+            },
+            {
+                id: 'c7_economia', title: 'Economía y Finanzas', cycle: '7', files: [] 
+            },
+            {
+                id: 'c7_sistemas', title: 'Análisis y Diseño de Sistemas', cycle: '7', files: [] 
+            },
+            {
+                id: 'c7_teologia', title: 'Introducción a la Teología', cycle: '7',
+                files: [
+                    { name: 'LECCIONES TE2.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1b4TuJh_OXZAFg9gLCL5t-hHAFfNY7Vyl/edit?usp=sharing' },
+                    { name: 'Relativismo, verdad y fe. RODRIGUEZ LUÑO.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/13X6bH5lrRAIj8cv_dpOU5pOqE4sKNSeZ/view?usp=sharing' },
+                    { name: 'DECLARACIÓN DIGNITAS INFINITA.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/18STidS9XmLDtvwTqgM2cnaJrL3uRUfJr/view?usp=sharing' },
+                    { name: 'TEMARIO DEL EXAMEN FINAL DE TE2.docx', type: 'doc', url: 'https://docs.google.com/document/d/1CvG5dxw9AsUAcO9DA3tf9QnJEb11X9Z-/edit?usp=sharing' },
+                    { name: 'CARTA SAMARITANUS BONUS.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1FF9c2CYH3Aw-gTCtgPgCKs0uRZNsPcsa/view?usp=sharing' },
+                    { name: 'Derecho al trabajo y fines de la empresa.docx', type: 'doc', url: 'https://docs.google.com/document/d/1GXB-kYFAXHIz8-Bg4a0kRA9S7DHpLGP2/edit?usp=sharing' },
+                    { name: 'Histersectomía.docx', type: 'doc', url: 'https://docs.google.com/document/d/1JzWctGsGHcw05YqIZQr0Quv9wU7c68Hy/edit?usp=sharing' },
+                    { name: '2. CARTA A LOS ROMANOS.docx', type: 'doc', url: 'https://docs.google.com/document/d/1K2TBE0lu56KIIDaRW3wsnPmnohpoQJod/edit?usp=sharing' },
+                    { name: 'Encíclica Veritatis splendor.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Mxzr0F6VIbS57emB3g-AYKsxg7I9BbOM/view?usp=sharing' },
+                    { name: 'Conferencia consenso. VILADRICH.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1TTO-UCfLTXy66eVQsQzalg0C_DghEcRF/view?usp=sharing' },
+                    { name: 'Cómo estudiar. Dr. Wolfe.docx', type: 'doc', url: 'https://docs.google.com/document/d/1xx-7-dMwWd7T0ygU0ethsaAAONnJ2YDV/edit?usp=sharing' }
+                ]
+            },
+
+            // --- CICLO 8 ---
+            {
+                id: 'c8_tfab', title: 'Tecnología de Fabricación', cycle: '8',
+                files: [
+                    { name: 'Ex final TFA desarrollo de un amig@.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/10TdwwTqCnYZtuW8Jxlqe469O48KALcrh/view?usp=sharing' },
+                    { name: 'TFA 2022 ii.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1L-sB7oeWIgX1aWDz7SZOTSYCwvqAV86J/view?usp=sharing' },
+                    { name: 'Práctica 1_ Tecnología De Fabricación _ TFA _ A.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1tQLsFEQtZ4RnhwudKCejb9sjFitQSsNk/view?usp=sharing' },
+                    { name: 'Práctica 2_ Tecnología De Fabricación _ TFA _ A.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1gDM0FjZCMzG_g-MVl51cSZJ9gWkVhY1J/view?usp=sharing' },
+                    { name: 'Práctica 3_ Tecnología De Fabricación _ TFA _ A.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1TBlvMV_7BvCvkHGijeINlLALrme03aCI/view?usp=sharing' },
+                    { name: 'Práctica 4_ Tecnología De Fabricación _ TFA _ A.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1clxdSfu0cLlX7NxvRK4zErXyTCKHXkOq/view?usp=sharing' },
+                    { name: 'desarrollos de amig@s.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1heV0daeZCUDlPAgqAxfCUh0SaQqgQMvJ/view?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c8_sig', title: 'Sistemas Integrados de Gestión', cycle: '8',
+                files: [
+                    { name: 'sig (1).html', type: 'doc', url: 'https://drive.google.com/file/d/1EdDaFYXl-HBYKvotxR92MPQ1wiBlYnea/view?usp=sharing' },
+                    { name: 'REPASO SIG --.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1ZNIuL1MH0byC3xxiLJ_E_-9dgQuOQ8cz/edit?usp=sharing' },
+                    { name: 'PC2 202501 SIG - PARTE INDIVIDUAL.jpeg', type: 'doc', url: 'https://drive.google.com/file/d/1ajzRXhO_AoG6G9x9qmw1NhP_Ft1BrDDm/view?usp=sharing' },
+                    { name: 'Control de Lectura 3 - SIG 202501.jpeg', type: 'doc', url: 'https://drive.google.com/file/d/1iaTTwHaPh0DLzDpTtLmSPQEKXPF_92SZ/view?usp=sharing' },
+                    { name: 'The Coffee.jpg.jpeg', type: 'doc', url: 'https://drive.google.com/file/d/1kRztL3qWO3CoNv7e6gtqyn4xvB6agI3b/view?usp=sharing' },
+                    { name: 'FinalSIG2.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1l5sJf2GoymrIjrLcHOUaEnjMv-nmZa26/edit?usp=sharing' },
+                    { name: 'Control 3 de SIG.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1nreuhp6H7DfsVD6axrgqX2qM0pWIxjyS/view?usp=sharing' },
+                    { name: 'Examen Final SIG 2025-01.jpeg', type: 'doc', url: 'https://drive.google.com/file/d/1qceHTc18IUI5BZAGLZwMCPTaZhwAdfVP/view?usp=sharing' },
+                    { name: 'pc2-sig.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1uSvCepiOyHxiAlxMMTZP89TSMrSoZDMc/edit?usp=sharing' },
+                    { name: '5 QFD.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/14P8SkgztevzJ45s3l1crryAYyoF2GHtN/view?usp=sharing' },
+                    { name: '6 Indicadores y softwares.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/17XxR5rWMnBcDo2E4GZcMiZ9a6wLUJBJ1/view?usp=sharing' },
+                    { name: '3 Iso 14001 y SIG.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/18PtanhS0aw-69Ic_-g2_rLpQlr86Wmi4/view?usp=sharing' },
+                    { name: '4. Conceptos SST (links).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/18Zgv2GGDrrkmsaP81efDXJdytlVdPsk0/view?usp=sharing' },
+                    { name: 'Calendario SIG 2025-2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19Me2M6Kak-zZk3EVydIWDBJ9m60NZLPz/view?usp=sharing' },
+                    { name: '2 Normativas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19k_LFbog02kuBO1AslhGUHv9QCpv-LPt/view?usp=sharing' },
+                    { name: '3. Normatividad SST.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1AsnopkEqDX7kQi8mWU3TGa4Jx1RC4EIP/view?usp=sharing' },
+                    { name: 'PC1 SIG 202502.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1B9tfqv6fVPcfrrPlMplAW-QQbIoWUSTD/view?usp=sharing' },
+                    { name: '6a - 12 pasos HACCP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Blp6Ld3nkLZhLifSxu_px95ZZm-jx67u/view?usp=sharing' },
+                    { name: 'Formato Evaluacion Grupo.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1DUGoBiCu-XHIs7DzsYzaeyNYhRFVHZcX/view?usp=sharing' },
+                    { name: '6 - BPM HACCP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1EGfbzFhbYyxw1c-T1nnIP4OYKu1dcqqd/view?usp=sharing' },
+                    { name: '4 - CEP ejerc.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1F8mtafBZhmqsmgcRcL9_mT41fdEp583J/view?usp=sharing' },
+                    { name: '4. Conceptos SST.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Gcr1JpFrP33-05vfiikVEVjqlis511xz/view?usp=sharing' },
+                    { name: '1. Introduccion a la SST (video).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1I8AWYedWtlPl9_Y6eNEXJwsDCCino-0x/view?usp=sharing' },
+                    { name: '1 Intro Mtto industrial.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1JzBBdY3ldQ33VGRdnxh83z0pLS01FtaQ/view?usp=sharing' },
+                    { name: '4 Agua Residuos y Energia.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1LF0UulWcfjNEin1MUDr4YEETweK2ViTM/view?usp=sharing' },
+                    { name: '2 Mtto Correctivo y Preventivo.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1LIv2GfAoF7KBY4ThRamniuLpVJHGQVeI/view?usp=sharing' },
+                    { name: '3 Mtto Predictivo.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1LhWBrnTkyeKsthM-ScLO8Tiyw3e2Dfr-/view?usp=sharing' },
+                    { name: '4 TPM.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1M0goY_1abL_xjtEvIh1ov9Zue0bOqo-9/view?usp=sharing' },
+                    { name: '5 Mtto basado en la confiabilidad.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1O19CztyERD-CYhAdXjlu1yiiWPBn475p/view?usp=sharing' },
+                    { name: '03 - TG - Calidad en Xerox.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1PYdO8A7PdyLtDIlDlr9MPr-t15CyZw_u/view?usp=sharing' },
+                    { name: '3 RM-050-2013-TR.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1RtXKKWYwygnTdW5ltixL8nMNWiuZey-P/view?usp=sharing' },
+                    { name: '4 NTP 399010-1-2016.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1S4cuPwxAUiKqeF2hksqN_itztGz3H0j0/view?usp=sharing' },
+                    { name: '1 y 2 - herr calidad.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1ST_HmzGV_Wmz374xxwJFgo2dPD9fNabS/view?usp=sharing' },
+                    { name: '1 y 2 - TQM y 6sigma.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1UmXOgGOcHoyFx_pzwo9SIiJE_Qwvfxr5/view?usp=sharing' },
+                    { name: '3 y 4 - CEP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1VQSeC2qbXmQE0rNYEfil6l0LLZK4aA_9/view?usp=sharing' },
+                    { name: '5 - ISO 9001.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1W_AuR9iVBPM3dv-VQPjg-iDe7Kzt3jrL/view?usp=sharing' },
+                    { name: '2. Introduccion a la SST.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1WgcGsvOY1Sevqo6Vv0dPrP9KdPUROULj/view?usp=sharing' },
+                    { name: '6. Accidentes, plan SST.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1WrQQklUDlIMcK6OxWS4nP8aIWgoR-H2k/view?usp=sharing' },
+                    { name: '7. Trab Riesgo, Incendios, EPP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1ZG8qUINLoZd2rfWIux6SBxZ9nWGdNIlC/view?usp=sharing' },
+                    { name: '8. Ergonomia & Psicologia Ocup.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Zi2W61liLytdMbpAuflXy8JKgEpxoH3I/view?usp=sharing' },
+                    { name: '01 y 02 - intro calidad.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1_ikSRFnP8mFzbkBDN5akiFERmg5ECwCC/view?usp=sharing' },
+                    { name: 'Plantilla IPER.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1ac6uEF3MsM5miY84B3yv8oLv6kPx1Mh0/edit?usp=sharing' },
+                    { name: '02 Caso Sabores del Ande.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1dn8-Jp_bwEiPIZIER73PE6K-ocu68G_y/view?usp=sharing' },
+                    { name: 'Norma ISO 9001 Calidad - 5ta Ed 2015.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1g8boEvLYqfGy6BNcIYs-ByTxc6CSCLxp/view?usp=sharing' },
+                    { name: 'Norma ISO 14001 Ambiental - 3ra Ed 2015.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1gJAqCgpBanSnXY7da8iP6MErB3dR482B/view?usp=sharing' },
+                    { name: 'Norma ISO 45001 SST - 1ra Ed 2018.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1hjLFt24kqnE6fsDppu1pXHM0tyhwkni5/view?usp=sharing' },
+                    { name: 'Norma ISO 55001 Assets - 1st Ed 2014.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1ikPA-Gdm3QkwGw9vcF34-wNTaxsv7pN_/view?usp=sharing' },
+                    { name: 'Ohsas 18001 SST - 2007.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1jijXBFabQoxo-yKTS5M04G0jY_u1dv4O/view?usp=sharing' },
+                    { name: 'une-15341-2020.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1k6HJVBFK94AZnMJ4A0ITkNyvqslje2PG/view?usp=sharing' },
+                    { name: '1 Conceptos GAmb.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1lZXA7hUk_M0gpiOt8mxgg5SYTxdq05e-/view?usp=sharing' },
+                    { name: '5 RSC y Sostenibilidad.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1lg41FDRIBkVF5O-LyX2bGVjyKjKue1_5/view?usp=sharing' },
+                    { name: '1 Gst Innovacion.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1n6EStcAoBtLKmxPlqXUtemjF1XDbNXLs/view?usp=sharing' },
+                    { name: '2 Gst Tecnologia.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1nEPslwuV495gUXF_N4A3lP5Ybg5gDWtt/view?usp=sharing' },
+                    { name: '03 - ISO y trab gpo.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1o71VS_ad8QVDVROdli5pOv2gLF8JYC90/view?usp=sharing' },
+                    { name: 'Cap 1 Intro a la Calidad.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1pFqMjXUwDJsWWnSrvnKdDUNwPimXGE9E/view?usp=sharing' },
+                    { name: '3 Kaizen y 5S.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1pmFpZZLRqH7Tf5ERNyE-9qrANxPk7RN-/view?usp=sharing' },
+                    { name: '4 Cero defectos y Poka Yoke.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1qSzRFQRSDph11oFo2iQrpxH9pCAmJPBK/view?usp=sharing' },
+                    { name: '6 Otras herramientas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1qkW1i2EYePOxeUzKpQmPUcLA_5gF_qYB/view?usp=sharing' },
+                    { name: 'Guia TF de SIG 2025-2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1tmcUbmm7MaEdSaWTCrAsSdahjFY1ts6X/view?usp=sharing' },
+                    { name: 'Pautas de Investigacion academica UDEP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1unNyWRwnoIx0sU33T_1I60uJGBaIntcG/view?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c8_eag', title: 'Emprendimiento y Agilidad Empresarial', cycle: '8',
+                files: [
+                    { name: 'PD1 taxi tercera edad.doc', type: 'doc', url: 'https://docs.google.com/document/d/16b0AS0UvXtB5Te7uHCVCRIy1JuH-R9Qx/edit?usp=sharing' },
+                    { name: 'PD3 IEM 2023 CNC.doc', type: 'doc', url: 'https://docs.google.com/document/d/16Uh2KehrpHhCJJnLDSQ4K-awAiZ5q-ws/edit?usp=sharing' },
+                    { name: 'IEM 2019 Sustit crisinos.doc', type: 'doc', url: 'https://docs.google.com/document/d/1AF-XP8OVY1CO_huhtXMoPCnNewOOhA7o/edit?usp=sharing' },
+                    { name: 'PD2 cargadores USB.doc', type: 'doc', url: 'https://docs.google.com/document/d/1BPsHaC9CZ61N1Bq_7-jXJw-n7cyRHqW9/edit?usp=sharing' },
+                    { name: 'PD4 IEM 2023-II PE auto.doc', type: 'doc', url: 'https://docs.google.com/document/d/1GR05sjnJET6k2eNjCTZbbVm-FIHnOZ3n/edit?usp=sharing' },
+                    { name: 'EAG Silabo 2025 I.doc', type: 'doc', url: 'https://docs.google.com/document/d/1Gs1cyo1DyYHyoYhxR6PQg7EA9fMUnRju/edit?usp=sharing' },
+                    { name: 'PD4 D ligth.doc', type: 'doc', url: 'https://docs.google.com/document/d/1JsWxVan2fiWvPcH0jqr1t9XxlDJlgMpu/edit?usp=sharing' },
+                    { name: 'IEM 2018-I P4 Alké.doc', type: 'doc', url: 'https://docs.google.com/document/d/1S8AgLA6J_OjjRWx7jjYqh65YyP4HkGmg/edit?usp=sharing' },
+                    { name: 'EAG 2024-II P1.doc', type: 'doc', url: 'https://docs.google.com/document/d/1WOI78-xlA0ayOUQHGqb-BX0pAog8dK63/edit?usp=sharing' },
+                    { name: 'PD1 EAG audif.doc', type: 'doc', url: 'https://docs.google.com/document/d/1YUDGJQSN_ZPIVm78lMnDdRiuQxO8uV09/edit?usp=sharing' },
+                    { name: 'IEM 2016 P4 cabotaje.doc', type: 'doc', url: 'https://docs.google.com/document/d/1ZLsNG5E90JsKX6ZyiuriiZ7JXFZcpbbq/edit?usp=sharing' },
+                    { name: 'PD3 Aviones 2020.doc', type: 'doc', url: 'https://docs.google.com/document/d/1d_jLvtJntAJJyrJyJoRhM00iROVicult/edit?usp=sharing' },
+                    { name: 'EAG 2025-I P1.doc', type: 'doc', url: 'https://docs.google.com/document/d/1i2VwPWhrMn861moTCwb5QoSxJMfOBCMI/edit?usp=sharing' },
+                    { name: 'EAG 2024-I EF.doc', type: 'doc', url: 'https://docs.google.com/document/d/1iF4vOuhUYTlDa2INvb2_ql0_C_MjLorU/edit?usp=sharing' },
+                    { name: 'PD Torta de chocolae.doc', type: 'doc', url: 'https://docs.google.com/document/d/1jao7_GqkKvNDBjzivw1Czz_rKrNIwy7Q/edit?usp=sharing' },
+                    { name: 'IEM 2019 Sustit crisinos (1).doc', type: 'doc', url: 'https://docs.google.com/document/d/1u8ePnF9x6AL53eNXxDY0I9gsWI_RimjR/edit?usp=sharing' },
+                    { name: 'PD1 Mini planta 2024.doc', type: 'doc', url: 'https://docs.google.com/document/d/1vP4khO69S5zmKLaJU4gYDNyE8dHcO0QN/edit?usp=sharing' },
+                    { name: 'IEM 2023-II P4 Caja negra.doc', type: 'doc', url: 'https://docs.google.com/document/d/1xzFs8LQ2zkrqwjtTo5kFELXyiNFRIkCl/edit?usp=sharing' },
+                    { name: '5 Emprendedor y la Familia.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/106gQEVM6oYkTKksx3mKH5VFwyiCtBrxw/edit?usp=sharing' },
+                    { name: '17 Innovación.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/12rN5QfYUBZLMzZvAr8x4-0eDL5xekK_S/edit?usp=sharing' },
+                    { name: '19 Gestión de la empresa.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/12s1roqE9iu6pMjDGNmCQ4pG8Dllkj9cE/edit?usp=sharing' },
+                    { name: '2 Iniciativa Emprendedora.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/14eZRtt_ARRJPRybcYAdf1B40q-dZc0Gt/edit?usp=sharing' },
+                    { name: '18 Emprendimiento Innovador.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/17aXJtyN-CWGa8N_0WvZ_UEJMGKnt24h8/edit?usp=sharing' },
+                    { name: '10 Valor y Precio.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1GBOKqkzsB8RDvJjgAJx8OPazfDw7lkrN/edit?usp=sharing' },
+                    { name: '14 Economics.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1Rj2TtpOc_wHDxMkbAgufqEsIJ6RiuncU/edit?usp=sharing' },
+                    { name: '12 Cadena de Valor y calidad.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1Sv_n2_PpHIuOXgQf9VRYPIB2t5IDf_lH/edit?usp=sharing' },
+                    { name: '4 Transformando la Pirámide.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1T1MMfOOZGBxq4CiNEQkuiX8zlTUZCD1r/edit?usp=sharing' },
+                    { name: '1 Ideas y Oportunidad.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1YffmglJuxjdv73hBr379tf2hvw9lHkDw/edit?usp=sharing' },
+                    { name: '11 Formando la Empresa.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1ht1Pz-LU0NCkE76uVe4wJrP_48JJqarp/edit?usp=sharing' },
+                    { name: '6 Sectores.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1i6XLsrPHlnViA5KdNZN1MVZsDKua0qiU/edit?usp=sharing' },
+                    { name: '7 Formas de nacer.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1lfBhNlkggwHBQtGcSbIFXUxtCKJJstyD/edit?usp=sharing' },
+                    { name: '9 Tamaño.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1qDMyTBUo0_aqxhXl4ZYZVPZpO3JWDjo5/edit?usp=sharing' },
+                    { name: '13 Equipos de trabajo.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1sn46sUNr2nmTIFyOjfwOJaZmbiIgxiCw/edit?usp=sharing' },
+                    { name: '3 El Plan de Empresa.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1spT_1SNcEZIcUum8h-5SrqauM0jtBACi/edit?usp=sharing' },
+                    { name: '8 Competencia.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1w-eFns15WpwyGP53fartGkrJ4j_SydVB/edit?usp=sharing' },
+                    { name: '20 Sostenibilidad y mentores.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1wTDRwvhlTt13AGSiha4NK3Tn1xpVRZqI/edit?usp=sharing' },
+                    { name: '16 Financiamiento.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1yNATXiEtZ47OpusGnj4C0QK2OJFRy9V4/edit?usp=sharing' },
+                    { name: '15 Análisis Financiero.ppt', type: 'ppt', url: 'https://docs.google.com/presentation/d/1zp7yGJOLdKYQ7Upr_kpIu-66MtPBZKzC/edit?usp=sharing' },
+                    { name: 'EAG sol P2 2025 I.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1-hgoYPCZknDSCErEydAsiEIXw4ILCq-0/edit?usp=sharing' },
+                    { name: 'EAG__Ejercicios.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/16Xp14UznMA5p2gnfQUqYnsXuScUBPAZx/edit?usp=sharing' },
+                    { name: 'EAG_Ejercicios....xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1BWrOs4F-SORxzlScld28cmwAtBoAH46n/edit?usp=sharing' },
+                    { name: 'EAG sol P1 2025 I.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1JXXXgrDgj_e7dFx-LE0uH3LoVsjRaGwL/edit?usp=sharing' },
+                    { name: 'EAG 2025 Sol 4P ExIn.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1LRW3JmSLiVjxEkmJ1pN__6LwKFNF9-A4/edit?usp=sharing' },
+                    { name: 'EAG sol P3 2025 I melamina.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1bT0MGQIN-HD_RwWNrD_mnkLr0I6jNcJN/edit?usp=sharing' },
+                    { name: 'EAG sol P1 2024 II.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1mNXR0VPPl-AhTFK1Sy1XIV-jBqM7lalP/edit?usp=sharing' },
+                    { name: 'EAG sol EF 2025 I consultora y flujimetros.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1t5UzoUT09G0dD4px2ZO8NYYHnGhO1Kb_/edit?usp=sharing' },
+                    { name: 'EAG 2025 Sol 4P ExIn (1).xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1wNtKcTjH82rvPnwZhBGXlu2en9WAqYaa/edit?usp=sharing' },
+                    { name: 'EAG_FINAL.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1xCiwMLc-n2zehv1vISET3OhlwrnH9YgF/edit?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c8_idat', title: 'Ingeniería de Datos', cycle: '8', files: [] 
+            },
+            {
+                id: 'c8_teo', title: 'Teología y Vida Cristiana', cycle: '8', files: [] 
+            },
+
+            // --- CICLO 9 ---
+            {
+                id: 'c9_opr', title: 'Operaciones y Procesos Industriales', cycle: '9',
+                files: [
+                    { name: '12 OPR_M2_Clase_16, 17 y 18.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1-WRTqgatKp1LzSlzYhOEqrI9anSE-6X_/view?usp=sharing' },
+                    { name: '07 OPR_M2_Clases_8_9_y_10.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/12Fn9SjsWVQ9MEu3FUwX1fWDdR381HyPB/view?usp=sharing' },
+                    { name: 'OPR_Problemas_Entapias_Estandar.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/15eI4eVUucf8RUEkz_oqmIK-VUDPj-Zut/view?usp=sharing' },
+                    { name: '11 OPR_M3_Clase_14 y 15.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/166NcwOUihP7OA7wlYixEvA0LXMKHL-_X/view?usp=sharing' },
+                    { name: '02 OPR_M1_Clase_2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/16CEtcFjEHc4OmABwWRPbsKQvtk5Pdbl_/view?usp=sharing' },
+                    { name: 'Diagrama_de_humedad_-_Carta_psicrométrica.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Aa9_D82VKLhNXac_VsCtQB6vkHBvA8Mi/view?usp=sharing' },
+                    { name: '13 OPR_M3_Clase_19_y_20.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1BTPakt3ePsiMlro6aAeByVK_mDWrSO_Z/view?usp=sharing' },
+                    { name: 'TABLAS EN1.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1CRWeTKtAxnbH7rj7VKeUukqotleEKy6O/view?usp=sharing' },
+                    { name: '04 OPR_M1_Clase_4.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1DiaiqAzo29NWxGz6vMuNln_AqgbgV4Qk/view?usp=sharing' },
+                    { name: 'OPR_Problemas_Combustion.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1GDuI4n0HwRJJFL88eZph1uA0GMtgF68-/view?usp=sharing' },
+                    { name: 'Tabla_B1_-_Propiedades_físicas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1JYUgQ5aB6d-JPT1_gnzQIDPUCG3iwwR3/view?usp=sharing' },
+                    { name: '10 OPR_M3_Clase_13.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1KdOmXdAs0f0pvm9qklWXXv0B9ylJCdN_/view?usp=sharing' },
+                    { name: 'Tabla_B3_-_Cambios_de_entalpía.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1L-a4RKm0mELdCYX9Suq0M3cNY-kKiZYB/view?usp=sharing' },
+                    { name: '01 OPR_M1_Clase_1.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1MnPVyUt4tymX4WoBW0MhS--9o9qv4O8R/view?usp=sharing' },
+                    { name: 'Trabajo_Grupal.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1MrxJ5VfScYEAwwP0ox61F9M7cwgfOUVr/view?usp=sharing' },
+                    { name: '14 OPR_M2_Clase_21_22_y_23.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1RTftBeXUd1u96UuaQtgoeMEVVcm3hJw1/view?usp=sharing' },
+                    { name: 'Problemas_de_Ingenieria_Quimica.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Uh-AW5oDsV92Di6o-OhwGMSHKtpznXV4/view?usp=sharing' },
+                    { name: '03 OPR_M1_Clase_3.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1W7jvvZmHCv6p02dzqgMv9orYTWSOw7m7/view?usp=sharing' },
+                    { name: '05 OPR_M2_Clase_5.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1eQ8bJGxUNSRuf89rsmUPFN0zYPzihRpa/view?usp=sharing' },
+                    { name: '06 OPR_M2_Clases_6_y_7.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1hNQrS18xpX1VNu-G43Eewm_wPDH8X9uY/view?usp=sharing' },
+                    { name: '09 OPR_M3_Clase_12.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1nyL0ReM4zmQsAk1NN-viBU2mgU3FyMdr/view?usp=sharing' },
+                    { name: 'Tabla_B2_-_Capacidades_caloríficas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1oIvKFICiggL2Wn6SRbV9f6eIrvs-XMxa/view?usp=sharing' },
+                    { name: 'Tabla_A1_-_Presión_de_vapor_saturado.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1xJb9ELigKmt7y97VGtukT0vBWnuvfBqL/view?usp=sharing' },
+                    { name: 'OPR_Problemas_Equilibrio_Quimico.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1xusV-YYS3T9flOkj7Zs_Ph8fZUjEOS9A/view?usp=sharing' },
+                    { name: 'Solucionario OPR-EF-2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1-m8tJq2UQ8NfEXtw5opr0P7GXZmRCIU_/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P3-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1016Ul205A9rrp3sUGTUhncTM5ZzTz_xo/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P1-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/11_goTzlLD0zezEgXoOwqQw9D5GI1FezB/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P1-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/145bBFMqY9PHXC338PEZXl7xhzqMT71Hs/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P3-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/14sVXkQswX5SHGydv_iB4GkPWjke6Tik9/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P4-2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/14zPVIaBPi_YmqBPHlUsIzo6UwOsh0NDx/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P2-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/15JP8MHLO9TUClds4A7rVY79r8uDDW8Kn/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P1-2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/169s-0K8oCGItbgSKTks1e0BMo8MyfhNL/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P5-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/18Ok-FUnA6xwQZWfWJ9YtErx1HTWEFDzY/view?usp=sharing' },
+                    { name: 'Solucionario OPR-EF-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19GS2y0aihfFB_-R8hmr1JyAsWyy9iChx/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P3-2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19adcmhV9I0Y3h_ztHYUfqU3wc9UJLfIV/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P4-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1CmmK0yAZsZhYnp0cDl4oQ4shquOvYsW6/view?usp=sharing' },
+                    { name: 'Solucionario OPR-EF-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1IkpH_b0-1LAvOXXl_ulIQCX1g7S_COtr/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P6-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1KCbYuLnOoL9g7dyjFxXHZFzFX-ZrBtKg/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P6-2025-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1XbEXvBnQYt_Jahnss-SmXa5IwQR_9mqo/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P4-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Yi6lKzqtz58t85q-JWTz0y_R84M4KrXW/view?usp=sharing' },
+                    { name: 'Solucionario_OPR-P5-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Z09-4oAWH5-YIR_zEOpQaaqgSVFm8U9j/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P2-2024-I.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Z0NCFRF3t3L75_KW6sMgEZ8k_xA5pWYv/view?usp=sharing' },
+                    { name: 'Solucionario OPR-P2-2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1ZBAdVBsi-AMSw7xIcwnNB32HJ9RN5k6v/view?usp=sharing' },
+                    { name: 'Control N° 1_ OPR.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1cVuNHhziIA8sabYzR6_NBoncWbEYQEGp/view?usp=sharing' },
+                    { name: 'Control N° 3_ OPR.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1csTh-t1ix1NOJ8cLuqSAR72NjmbpVrJQ/view?usp=sharing' },
+                    { name: 'Control N° 5_ OPR.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1d8UIsg6KqtpVDipPCALYJYm0C3kselHT/view?usp=sharing' },
+                    { name: 'Grupos_Trabajo_OPR_(2025-I).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1hukQ7RgVVii4xKpvNrmeIlyu0I1fVYpw/view?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c9_etica', title: 'Ética y Dirección de Personas', cycle: '9',
+                files: [
+                    { name: 'DPE Sílabo 2024 Lima 2024 II.docx', type: 'doc', url: 'https://docs.google.com/document/d/14NADaIa8qfQVVL54C2sglbymw5yl9vZp/edit?usp=sharing' },
+                    { name: 'LINKS MATERIAL ADICIONAL.txt', type: 'doc', url: 'https://drive.google.com/file/d/1GOy52PySkZ33MMRA8tSYA3g3cEI8Yz_Y/view?usp=sharing' },
+                    { name: 'Unidad 9 DSI 2024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1IZ-E-6jZ9kZfrGI3b0tRX5PlxbCgw-p1/edit?usp=sharing' },
+                    { name: 'Trabajadores del Futuro 2022 NTT DATA.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/10Dgc8GUZ_oSQCR6TBbSd-8F-luuQQ8eB/view?usp=sharing' },
+                    { name: 'Peru_ER2023.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/18lt1LopQX3LdPYWMjVD3ZRrPSBg48-Qh/view?usp=sharing' },
+                    { name: 'HBR 9 tendencias 2023.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1cGus26d569doqdiWa48CpHg1Y_zx7SyJ/view?usp=sharing' },
+                    { name: 'Storytelling That Drives Bold Change.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1jl72Rsl6JJ2TTG7qSAhmzbB_R1UpkSb_/view?usp=sharing' },
+                    { name: 'Modelo Antropológico - Octógono.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1HX9mIaQfSwwzavLVpNo6S07B1hH7dw6I/view?usp=sharing' },
+                    { name: 'El_Octo_gono Libro Gobierno de Personas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1vCNTBUXrtNO6UyJB4Hl1LK4twVCTn6e0/view?usp=sharing' },
+                    { name: 'Liderazgo - Gobierno de Personas.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1YLB2LZHE8ZPkWFxZPiyZ0G537YHB2_xw/view?usp=sharing' },
+                    { name: 'NTTDATA Agilidad2022.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1A14z76wz8_4aIPxfM8cFznK2tykXX5nT/view?usp=sharing' },
+                    { name: 'ey-transformacion-sentido-digital-2022.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Ty7KSLKCYehmWyd2S0yvi2CnEGyhejX8/view?usp=sharing' },
+                    { name: 'Unidad 1 Introducción DPE 2024.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1uxFdbzyBrLrLeUt1oB_q-XDAfOt9bOW_/view?usp=sharing' },
+                    { name: 'Informe Caso 2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1AEJwHO0LxbE7FDfRE526jG0G17NAMgGu/view?usp=sharing' },
+                    { name: 'Caso Lindley (A).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1AGsW_HyWYVpLTB5g3VHcMHxBVMdznSWK/view?usp=sharing' },
+                    { name: 'Informe Caso 4.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1E2KUKgFXt3RKx0RY2ywnP0fGRIt4C2x3/view?usp=sharing' },
+                    { name: 'Informe Caso 1.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1L_Sz-UtBr_F4QG_rowRs-0w-9ypnYO5w/view?usp=sharing' },
+                    { name: 'Caso 3 Telecomunicaciones Andina.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1Rt0VTKLELJvVR2uBn291miUDcJuvotYF/view?usp=sharing' },
+                    { name: 'Test II (Und 5 y 6).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1TR47hSgt9DFG9ou37d8ICFbtNTw5p9sP/view?usp=sharing' },
+                    { name: 'Llantexmin SA.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1U69fa6Vy7WJbMsbYFlByOkaoq5rRlVUf/view?usp=sharing' },
+                    { name: 'Caso 2 Las Radio.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1nzvuhoATX0S-si_DwIv80Z_Zv3oOD_N1/view?usp=sharing' },
+                    { name: 'Test I (Und 2 -4).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1iDusuWdX8YmbA0quAGoCiQ2O50rMJ26A/view?usp=sharing' },
+                    { name: 'Test IV (Und 9 y 10).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1sCfieNhDZXNh7HzjkZFVsSkGNLt3-IJU/view?usp=sharing' },
+                    { name: 'Test III (Und 7 y 8).pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1sK4uMWLvtINYMjbF7vE56hKOMisY-iVR/view?usp=sharing' },
+                    { name: 'Caso 1 Juan y Patricia.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1uG8xniv_mDp5XZo6-R_qXLGAiSu5Syhu/view?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c9_doc', title: 'Doctrina Social de la Iglesia', cycle: '9', files: [] 
+            },
+
+            // --- CICLO 10 ---
+            {
+                id: 'c10_dti', title: 'Dirección de Tecnologías de Información', cycle: '10',
+                files: [
+                    { name: 'Control 4 - Dirección Estratégica de TI.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1dvBefZJVAY3os7zbo4QgI73lH5bJ70HF/view?usp=sharing' },
+                    { name: 'Control 3 - Dirección Estratégica de TI.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1p1yozAtOy_SZG0jEXQ0f8_mqBD6ZTSia/view?usp=sharing' },
+                    { name: 'Control 2 - Dirección Estratégica de TI.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1vixaPx622rzCSeT56ZCs9pFMxfXDUH5H/view?usp=sharing' },
+                    { name: 'CIOs and the Digital Transformation.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1-ahjY-ZXE9ppZaXzEdseZ_tKrYbSN1R2/view?usp=sharing' },
+                    { name: 'S2.1 Computacion en la nube.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/13KCajKfmG5K8ZKugoZQ65rBzUCOo-Bgm/view?usp=sharing' },
+                    { name: 'S1.0 Introduccion.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/16Q33_OrBOPpoa1f68EITk2VAkm7dQ-mN/view?usp=sharing' },
+                    { name: 'S12 Transformacion Digital 2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/17wNksgjZlWtam7WxEZTzBJq-8tVGDHtv/view?usp=sharing' },
+                    { name: 'Decisiones y proyectos estrategicos TI.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19_TA_NL8tAVmjbXGOhH8BWBok7ZTRkeh/view?usp=sharing' },
+                    { name: 'S5.s1 Gobernabiidad a.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1BPD2JNF3vs-qTR-9BPTzU-z4BVqYWboR/view?usp=sharing' },
+                    { name: 'S11 Arquitectura empresarial.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1CUimkGpyNIpew0I9_-qEJJe87ci1XITz/view?usp=sharing' },
+                    { name: 'silabo direccion estrategica.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1JS97Gj5CHZkXsVBewaY_PO7xdNou9_Or/view?usp=sharing' },
+                    { name: 'S1.1 Redes de datos e Internet.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1OqzY8Nz6OaoBaxDBgxtaXuJr7a9i6xEb/view?usp=sharing' },
+                    { name: 'S3.s1 Seguridad , amenazas y soluciones.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1S64UiCDysXBksRjFUdcWzNNR3V5znzLt/view?usp=sharing' },
+                    { name: 'S6.s1 Gestion de informacion.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1TvU4kG-CKnVyN_hYoBE-k1ZhGuyt6AFN/view?usp=sharing' },
+                    { name: 'S13 Ecommerce.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1a4tv-P9LVEw_fV6JPIWeu_dSkkqIXDIU/view?usp=sharing' },
+                    { name: 'S09.s1 Cobit.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1gX3eFBOL2dyqMLT0JLP53XwjlyiQONfs/view?usp=sharing' },
+                    { name: 'plan estrategico ti 2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1jPI4UnodzAdJvKxVjj1MCIZoV7cxs25h/view?usp=sharing' },
+                    { name: 'S8.s1 IT4IT.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1m1hmrE-wxdqfxEuqxJSa6k5KKjk_tIPF/view?usp=sharing' },
+                    { name: 'S12 Transformacion Digital.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1pjLfCHMlcIkxhS_s1b57MrkU8Tg0H6lX/view?usp=sharing' },
+                    { name: 'S7.s1 Gestion de TI.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1qLA2ZR5FykCy8ZP7opAqokOK023u0xZu/view?usp=sharing' },
+                    { name: 'S10.s1 Comprar vs desarrollar.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1qiuohzfPFPIkeR1n_MLF4qJNYckHoVzo/view?usp=sharing' },
+                    { name: 'plan estrategico ti.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1rzlS00qWmoZw8AJO7qWGTzbNme2OBgOE/view?usp=sharing' },
+                    { name: 'S4.s1a Planeacion estrategica.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1xCfeCKtAMN3nz1y3HOZowrPWZqAYlZ40/view?usp=sharing' },
+                    { name: 'IOT.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1zyEYrxYighnTnm3VpVrS9D2sDxGY3lk4/view?usp=sharing' }
+                ]
+            },
+            {
+                id: 'c10_dpy', title: 'Dirección de Proyectos', cycle: '10',
+                files: [
+                    { name: 'Taller EDT.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/10BYiwAAn4d0a2TE46P4XI_jV1nNmY6nQ/view?usp=sharing' },
+                    { name: 'DPY Rúbricas 2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/11pBeR7t41sHnC512FpiVYuBey6A-unia/view?usp=sharing' },
+                    { name: 'Acta Reunion GrupoX.docx', type: 'doc', url: 'https://docs.google.com/document/d/14N8vC-OK89ZwviGm9yGh8bfxcgk0PzTd/edit?usp=sharing' },
+                    { name: 'Plantilla curso PYT.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/14fRlGbaXQrjWot4i5hZcqLLMEgrYNgbP/view?usp=sharing' },
+                    { name: 'Plantilla respuestas.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/15Zhpa9qUUeyWXeOJQrPNYCSItFQ0HR8W/edit?usp=sharing' },
+                    { name: 'Preguntas de MS-Project.docx', type: 'doc', url: 'https://docs.google.com/document/d/15xbF1w4DeqwD_M0DoWTAb8qdy_tzC-9T/edit?usp=sharing' },
+                    { name: 'Taller Alcance.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/19xJFkLkhYtvca7syuAYwDFR4cjENxgFc/view?usp=sharing' },
+                    { name: 'Casa Pepito 2.mpp', type: 'doc', url: 'https://drive.google.com/file/d/1DHvaImEyBMwll-9qixNtzK2iTOK5UY3N/view?usp=sharing' },
+                    { name: 'enunciado del alcance.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1DoNvAnUDNLGSmNYNqpJ2_7QyfYvlZ1BY/view?usp=sharing' },
+                    { name: 'Registro de Interesados.doc', type: 'doc', url: 'https://docs.google.com/document/d/1DpRBz61SfjhOJNmk3GYHxAV4_Q-c_sH2/edit?usp=sharing' },
+                    { name: 'Caso de Negocio_PagosOnLine.docx', type: 'doc', url: 'https://docs.google.com/document/d/1FkBPUjm9tZlLqnX942cfvO35zXWhIaOU/edit?usp=sharing' },
+                    { name: 'Plan de direccion de proyecto.docx', type: 'doc', url: 'https://docs.google.com/document/d/1IfTgIoglKMuqRX-tyTTWC1QjF9h1XepR/edit?usp=sharing' },
+                    { name: 'Taller TrabajoEnEquipo.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1KEM_ycaiEQpDe2vKQm2wVCdSlZNjkZtj/view?usp=sharing' },
+                    { name: 'La casa del CHIVO actualizado.mpp', type: 'doc', url: 'https://drive.google.com/file/d/1Kq-f41L2fuhi27w9YbxdDKjfC_jgOhAU/view?usp=sharing' },
+                    { name: 'Proyecto TF.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1KuAngx5hcD8Fn8uYjz15eS7z10USnrbc/view?usp=sharing' },
+                    { name: 'Taller IDEA de Proyecto.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1LXSx3kGCbFxTQdfDtfYSixsMGsXPEJMD/view?usp=sharing' },
+                    { name: 'HOUSE SERVICES - DPY.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1OQzjloXPaNK9KAFSp11e7xymMne5z2QR/view?usp=sharing' },
+                    { name: 'Entregables_ProyectoXXXX.xlsx', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1QarM-E_NuGDPMiryA67dqIZfR1y31VTk/edit?usp=sharing' },
+                    { name: 'Taller ProjectCharter.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1SeLqk_PmnffCXmcF9xoX7y4Ts1IOsr-X/view?usp=sharing' },
+                    { name: 'Plan de direccion SITP.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1WwRWJ8OOoFsP9PymuYdF-2ZdmBFkDTOv/view?usp=sharing' },
+                    { name: 'PAUTAS PARA LAS EXPOSICIONES.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1XTQDRuq5pTMNeZv0dMJtADtQUyuAqZ5u/view?usp=sharing' },
+                    { name: 'SILABO_DPY_2024-II.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1YTBR_uNDrILDxyZAjsBD4atNOCIiQ0yD/view?usp=sharing' },
+                    { name: 'Acta de reunión.docx', type: 'doc', url: 'https://docs.google.com/document/d/1aEbiMJidoeeeuP-J21MQ_pplewG6RHay/edit?usp=sharing' },
+                    { name: 'Taller_DPY_Prefactibilidad.docx', type: 'doc', url: 'https://docs.google.com/document/d/1ccl67phHiIGk64p5_mQIkmbmK5RkERlP/edit?usp=sharing' },
+                    { name: 'MANUAL DE INSTALACIÓN DE PROJECT.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1dhxGP81d5swIHHTCeDYzR145qrkjfSEg/view?usp=sharing' },
+                    { name: 'La casa de Pepito.mpp', type: 'doc', url: 'https://drive.google.com/file/d/1iy0DjSdcXuSVj1NlPJ9Hcc2gVDk2WwPP/view?usp=sharing' },
+                    { name: 'ERNESTO RUESTA ROJAS.mpp', type: 'doc', url: 'https://drive.google.com/file/d/1jUbM8f-fnmA4iu8p6knj8FehBccvmXGE/view?usp=sharing' },
+                    { name: 'Taller project-PYT 2024-2.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1lU-2e8UKaHfkdK5FGPjNhLpDr_GFWU1r/view?usp=sharing' },
+                    { name: 'PC1, PC2 Y PC3 - DPY.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1mtohuk3LdUIpCjnA6-bZ-ZZ3HdUF0uQv/view?usp=sharing' },
+                    { name: 'Taller_DPY__IdeaDeProyecto.docx', type: 'doc', url: 'https://docs.google.com/document/d/1nGxmEe-fa0KS5cG-jc_2dmgAnk3UjFmK/edit?usp=sharing' },
+                    { name: 'Proyecto TF - Correciones.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1oOnbWKzagwKRpdEmgxrJJH01tQ0JobKl/view?usp=sharing' },
+                    { name: 'PYT TRABAJO FINAL.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1psC8UOISIPmtNoYnP_DzAe5VJC939Uaa/view?usp=sharing' },
+                    { name: 'plantilla de cierre.odt', type: 'doc', url: 'https://drive.google.com/file/d/1raJBFqe_6AusVG9C1PnetmbLc0iP0oMx/view?usp=sharing' },
+                    { name: 'Guia_de_Prefactibilidad_de_Proyecto.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1s68zrKjMui4vTdakWPsEs3ILgctCknb2/view?usp=sharing' },
+                    { name: 'acta de constitucion.doc', type: 'doc', url: 'https://docs.google.com/document/d/1tPUK2lHrvgwd9gqia6ixdb977zFu5jv7/edit?usp=sharing' },
+                    { name: 'Plantilla-Plan-de-Empresa.xls', type: 'xls', url: 'https://docs.google.com/spreadsheets/d/1ufdq5qdHTptgLl5PUgy8aro9B61YjMmf/edit?usp=sharing' },
+                    { name: 'enunciado del alcance-1.pdf', type: 'pdf', url: 'https://drive.google.com/file/d/1vD7gbpyvjnYRl2NE1DezpQUlpflaIdii/view?usp=sharing' },
+                    { name: 'material Clase 09 090924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/11E98YqWH2dAI3-1MozqiHGgZ295R2rX3/edit?usp=sharing' },
+                    { name: 'Clase 5 260824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/11npRbojgcJ9oRn5rO7j4WW91hkLFkUL9/edit?usp=sharing' },
+                    { name: 'material Clase 10 140924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/12_Nf5UoSki8PxPNJ7BI0DlzmV0T8M9_e/edit?usp=sharing' },
+                    { name: 'Material Clase 07 02092024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/12i7hrQV33Ce-MOt14IzUGt1Hf0WqQ5II/edit?usp=sharing' },
+                    { name: 'material Clase 11 160924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/131lZVBNLrSICiv4HfRG9Ajmz6OpzI09A/edit?usp=sharing' },
+                    { name: 'material Clase 20 04112024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/18XB852ddxetmsG6HbEdtLyyf3hEOXx-r/edit?usp=sharing' },
+                    { name: 'gestión del cambio.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/18owEesuVci0Lu_4WZTO4B1c98MzjCbpz/edit?usp=sharing' },
+                    { name: 'material Clase 15 071024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/19ANRQ-nDFbTyzK3Ija4v2XIAE8WNyOc9/edit?usp=sharing' },
+                    { name: 'Material Clase 4 190824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1AL0MyVmWZUZz4n3tOlt_H8zFQ0L5ZN00/edit?usp=sharing' },
+                    { name: 'agil vs tradicional.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1BCj0c4ZtjKp22-_BZOobfueWrg5jXrvT/edit?usp=sharing' },
+                    { name: 'repaso practica 3 301024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1D7MRzT4o4qzYoRVfMQ6vHm-d9lFLHaIL/edit?usp=sharing' },
+                    { name: 'material Clase 08 070924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1DMiWBf5xZ6rvI5f1A7jNOl8RpwP2PDjY/edit?usp=sharing' },
+                    { name: 'material Clase 13 280924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1DYv_o-PJCqRqk_kSGYrAZWi8F6zqr7ar/edit?usp=sharing' },
+                    { name: 'material Clase 17 191024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1DuMUORHZZfLpiNho6cmC8QfEAmufWiU5/edit?usp=sharing' },
+                    { name: 'principios de seguridad.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1ED2vJMcX1jYtjbqPDBYpqv6zhISfwThv/edit?usp=sharing' },
+                    { name: 'Material Clase 2 170824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1NLwy4TrGPYYq3e5J-rvYHsuFa3SLD589/edit?usp=sharing' },
+                    { name: 'Material Clase 07 02092024 (Duplicado).pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1No7q2qc8d-65O7SfyNEQBd-TacCQqq8k/edit?usp=sharing' },
+                    { name: 'repaso practica 1 310824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1QSSXk2D25F1DXYEMjqQQ00Tycn0K3Lfe/edit?usp=sharing' },
+                    { name: 'Clase 5 260824-1.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1YvOMs_-QSRPfZ7Gy7rM_w-Xjhjy8FeW8/edit?usp=sharing' },
+                    { name: 'Clase 5 260824-2.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1ZPV16ldPzyrPeWvLRLmGZ25G9CXO4xwu/edit?usp=sharing' },
+                    { name: 'Material Clase 13 23092024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1ZTp1kMJWFR_GgwBYnR0pbHuj_19sItx3/edit?usp=sharing' },
+                    { name: 'material Clase 18 261024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1ZfoihNtjPQjCVjSEWLrYAhU1sXDzyd7Q/edit?usp=sharing' },
+                    { name: 'material Clase1 120824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1_zJ62qDa6XVT4-YEX9jnf_1ofxVctlN-/edit?usp=sharing' },
+                    { name: 'material Clase 3 190824.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1brmykBbSNDIYC2r3AmvXqMjXxlXxOOWQ/edit?usp=sharing' },
+                    { name: 'material Clase 09 090924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1cdxNeVLzObqE0-QzW4wSGgwSYvujKj8b/edit?usp=sharing' },
+                    { name: 'material Clase 16 121024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1dSacY_pu12G0gwBdHFQ_VZtytGjtPGvS/edit?usp=sharing' },
+                    { name: 'material Clase 20 04112024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1fqVV8k4EeE6e46bFJP0TXjDfObVEUy8J/edit?usp=sharing' },
+                    { name: 'Presentación final Grupo 1.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1jC-k6JKoxVSFWblPZL4kwwj0dzlM48G-/edit?usp=sharing' },
+                    { name: 'material Clase 20 04112024-2.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1l3rVfVR76MSdM1x_KOkkFPR73ulswiSD/edit?usp=sharing' },
+                    { name: 'material Clase 18 231024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1oG8GZ0foZNdMf3RdwOdstrehh4BHEbOm/edit?usp=sharing' },
+                    { name: 'material Clase 14 041024.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1sjcePX69KgwW7hRKNskG4UEXGoMgkCMC/edit?usp=sharing' },
+                    { name: 'Material Clase 07 020924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1uFwugb9JuHaEvLjKGm6MQogFCejgT6c_/edit?usp=sharing' },
+                    { name: 'material Clase 11 160924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1vT50iE2UOy2issq2_Nqlvx-qub09UKnW/edit?usp=sharing' },
+                    { name: 'repaso practica 2 lunes 210924.pptx', type: 'ppt', url: 'https://docs.google.com/presentation/d/1wna0svXk6ZuQyLi9sw08hTM2L_EG6QWR/edit?usp=sharing' }
+                ]
+            }
+        ];
+
+        // === LÓGICA DE LA APP ===
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentCycle = urlParams.get('ciclo') || '1';
+        
+        const cycleCourses = allCoursesData.filter(c => c.cycle === currentCycle.toString());
+
+        const sidebarList = document.getElementById('course-list-container');
+        const contentArea = document.getElementById('content-area');
+        const viewerContainer = document.getElementById('viewer-container');
+        const cycleTitle = document.getElementById('cycle-title');
+        const activeCourseTitle = document.getElementById('active-course-title');
+        const activeCourseCount = document.getElementById('active-course-count');
+        const backBtn = document.getElementById('back-btn');
+
+        function renderSidebar() {
+            cycleTitle.textContent = `Ciclo ${currentCycle}`;
+            sidebarList.innerHTML = '';
+
+            if (cycleCourses.length === 0) {
+                sidebarList.innerHTML = '<div style="padding:15px; color:#94a3b8;">No hay cursos registrados para este ciclo.</div>';
+                return;
+            }
+
+            cycleCourses.forEach(course => {
+                const btn = document.createElement('button');
+                btn.className = 'course-btn';
+                btn.innerHTML = `
+                    <i class="fa fa-book" style="width:20px; text-align:center;"></i>
+                    <span>${course.title}</span>
+                `;
+                btn.onclick = () => loadCourseContent(course);
+                sidebarList.appendChild(btn);
+            });
+        }
+
+        function loadCourseContent(course) {
+            document.querySelectorAll('.course-btn').forEach(b => b.classList.remove('active'));
+            const buttons = Array.from(document.querySelectorAll('.course-btn'));
+            const targetBtn = buttons.find(b => b.innerText.includes(course.title));
+            if(targetBtn) targetBtn.classList.add('active');
+
+            activeCourseTitle.textContent = course.title;
+            activeCourseCount.textContent = `${course.files.length} archivo(s)`;
+
+            closeViewer();
+            contentArea.style.display = 'block';
+            contentArea.innerHTML = '';
+
+            if (course.files.length === 0) {
+                contentArea.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa fa-link-slash"></i>
+                        <h4>Sin enlaces disponibles</h4>
+                        <p>Aquí se pegan los enlaces de los cursos cuando estén disponibles.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const grid = document.createElement('div');
+            grid.className = 'file-grid';
+
+            course.files.forEach(file => {
+                const card = document.createElement('div');
+                card.className = 'file-card';
+                
+                let iconHtml = '<i class="fa fa-file"></i>';
+                let badgeClass = 'badge-doc';
+                
+                if(file.type === 'pdf') {
+                    iconHtml = '<i class="fa fa-file-pdf"></i>';
+                    badgeClass = 'badge-pdf';
+                } else if (file.type === 'xls') {
+                    iconHtml = '<i class="fa fa-file-excel"></i>';
+                    badgeClass = 'badge-xls';
+                } else if (file.type === 'ppt') {
+                    iconHtml = '<i class="fa fa-file-powerpoint"></i>';
+                    badgeClass = 'badge-ppt';
+                }
+
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div class="file-icon">${iconHtml}</div>
+                        <span class="file-badge ${badgeClass}">${file.type}</span>
+                    </div>
+                    <div class="file-title">${file.name}</div>
+                    <div class="file-meta"><i class="fa fa-external-link-alt"></i> Ver contenido</div>
+                `;
+
+                card.onclick = () => openFile(file);
+                grid.appendChild(card);
+            });
+
+            contentArea.appendChild(grid);
+        }
+
+        // *** NUEVA LÓGICA DE VISOR HÍBRIDO ***
+        function getEmbedUrl(file) {
+            // 1. EXCEL: Siempre abre en nueva pestaña
+            if (file.type === 'xls') return null;
+
+            // 2. PDF: Usar Google Preview
+            if (file.type === 'pdf') {
+                return file.url.replace(/\/(view|edit)(\?.*)?$/, '/preview');
+            }
+
+            // 3. PRESENTACIONES (PPT) Y DOCUMENTOS (DOC)
+            // Estrategia: Distinguir entre Google Native y Archivos Binarios
+            
+            const isGoogleSlide = file.url.includes('docs.google.com/presentation');
+            const isGoogleDoc = file.url.includes('docs.google.com/document');
+
+            // Si es Google Slide Native -> Usar /embed (Más estable que /preview para iframes)
+            if (isGoogleSlide) {
+                return file.url.replace(/\/(edit|view)(\?.*)?$/, '/embed?start=false&loop=false');
+            }
+            
+            // Si es Google Doc Native -> Intentar /embed
+            if (isGoogleDoc) {
+                return file.url.replace(/\/(edit|view)(\?.*)?$/, '/embed');
+            }
+
+            // Si es un archivo .pptx o .docx binario subido a Drive
+            // Usar Microsoft Office Web Viewer (Muy robusto para iframes)
+            return `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(file.url)}`;
+        }
+
+        function openFile(file) {
+            const embedUrl = getEmbedUrl(file);
+
+            // Si es Excel (o embedUrl es null) -> Nueva pestaña
+            if (!embedUrl) {
+                window.open(file.url, '_blank');
+                return;
+            }
+
+            // Mostrar Visor
+            contentArea.style.display = 'none';
+            viewerContainer.style.display = 'block';
+            backBtn.style.display = 'flex';
+
+            // Crear Iframe
+            viewerContainer.innerHTML = `<iframe src="${embedUrl}" allow="autoplay"></iframe>`;
+        }
+
+        function closeViewer() {
+            viewerContainer.innerHTML = '';
+            viewerContainer.style.display = 'none';
+            contentArea.style.display = 'block';
+            backBtn.style.display = 'none';
+        }
+
+        renderSidebar();
+
+    </script>
+</body>
+</html>
